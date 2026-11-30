@@ -54,11 +54,11 @@ class NearestWarehouseSelector
             $items = [];
             $available = true;
             foreach ($requirements as $requirement) {
-                $reportedQuantity = $this->stock->quantity($warehouse->code, $requirement['product_code'], $deadline);
+                $reportedQuantity = $this->stock->quantity($warehouse->code, $requirement['external_product_code'], $deadline);
                 $quantity = max(0, $reportedQuantity);
                 $sufficient = $quantity >= $requirement['quantity'];
                 $items[] = [
-                    'product_code' => $requirement['product_code'], 'requested_quantity' => $requirement['quantity'],
+                    'product_code' => $requirement['product_code'], 'external_product_code' => $requirement['external_product_code'], 'requested_quantity' => $requirement['quantity'],
                     'reported_quantity' => $reportedQuantity, 'available_quantity' => $quantity, 'sufficient' => $sufficient,
                 ];
                 if (! $sufficient) {

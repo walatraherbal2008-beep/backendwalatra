@@ -2,15 +2,16 @@
 
 namespace App\Filament\Resources\WarehouseStocks\Pages;
 
+use App\Exceptions\WarehouseUnavailableException;
 use App\Filament\Resources\WarehouseStocks\WarehouseStockSnapshotResource;
 use App\Filament\Resources\WarehouseStocks\Widgets\WarehouseStockSyncStatus;
-use App\Jobs\SyncWarehouseStockSnapshots;
-use App\Models\WarehouseStockSyncRun;
+use App\Services\Warehouse\MapExistingStockProducts;
+use App\Services\Warehouse\WarehouseStockSyncCoordinator;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Bus;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class ListWarehouseStockSnapshots extends ListRecords
@@ -25,69 +26,38 @@ class ListWarehouseStockSnapshots extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('syncStock')
-                ->label('Sinkronisasi stok')
-                ->icon(Heroicon::OutlinedArrowPath)
-                ->color('primary')
-                ->requiresConfirmation()
-                ->modalDescription('Pemeriksaan berjalan di latar belakang. Status dan progres diperbarui otomatis setiap 2 detik pada halaman ini.')
+            Action::make('mapStockCodes')->label('Hubungkan kode produk')->icon(Heroicon::OutlinedLink)
+                ->requiresConfirmation()->modalDescription('Hubungkan kode lokal yang identik dengan kode API gudang. Produk, harga, foto, dan transaksi tidak dihapus atau diubah.')
                 ->authorize(fn (): bool => WarehouseStockSnapshotResource::canAccess())
                 ->action(function (): void {
                     abort_unless(WarehouseStockSnapshotResource::canAccess(), 403);
-
-                    $activeRun = WarehouseStockSyncRun::query()
-                        ->whereIn('status', ['queued', 'running'])
-                        ->latest('id')
-                        ->first();
-
-                    if ($activeRun) {
-                        Notification::make()
-                            ->title('Sinkronisasi sedang berjalan')
-                            ->body('Tunggu hingga proses yang sedang berlangsung selesai.')
-                            ->info()
-                            ->send();
-
-                        return;
-                    }
-
-                    if (config('queue.default') === 'sync') {
-                        Notification::make()
-                            ->title('Antrean latar belakang belum aktif')
-                            ->body('Atur QUEUE_CONNECTION ke redis atau database dan jalankan worker antrean.')
-                            ->warning()
-                            ->send();
-
-                        return;
-                    }
-
-                    $run = WarehouseStockSyncRun::query()->create([
-                        'requested_by' => auth()->id(),
-                        'status' => 'queued',
-                    ]);
-
                     try {
-                        Bus::dispatch(new SyncWarehouseStockSnapshots($run->id));
-                    } catch (Throwable $exception) {
-                        $run->update([
-                            'status' => 'failed',
-                            'error' => mb_substr($exception->getMessage(), 0, 2000),
-                            'finished_at' => now(),
-                        ]);
-
-                        Notification::make()
-                            ->title('Sinkronisasi gagal dimasukkan ke antrean')
-                            ->body('Periksa koneksi antrean dan worker.')
-                            ->danger()
-                            ->send();
-
-                        return;
+                        $result = app(MapExistingStockProducts::class)->map();
+                        Notification::make()->title('Pemetaan kode produk selesai')
+                            ->body("{$result['mapped']} produk dihubungkan; {$result['unmapped']} produk aktif masih perlu dipetakan manual.")
+                            ->success()->send();
+                        $this->dispatch('stock-sync-updated');
+                    } catch (WarehouseUnavailableException $exception) {
+                        Notification::make()->title('Pemetaan kode produk gagal')->body($exception->getMessage())->danger()->send();
                     }
-
-                    Notification::make()
-                        ->title('Sinkronisasi masuk antrean')
-                        ->body('Halaman ini menampilkan status terbaru secara otomatis.')
-                        ->success()
-                        ->send();
+                }),
+            Action::make('syncStock')->label('Sinkronisasi stok')->icon(Heroicon::OutlinedArrowPath)->color('primary')
+                ->requiresConfirmation()->modalDescription('Pemeriksaan berjalan melalui worker antrean. Status dan tabel diperbarui setiap 2 detik.')
+                ->authorize(fn (): bool => WarehouseStockSnapshotResource::canAccess())
+                ->action(function (): void {
+                    abort_unless(WarehouseStockSnapshotResource::canAccess(), 403);
+                    try {
+                        $result = app(WarehouseStockSyncCoordinator::class)->start(auth()->id());
+                        Notification::make()->title($result['created'] ? 'Sinkronisasi masuk antrean' : 'Sinkronisasi sedang berjalan')
+                            ->body('Pastikan worker Redis/database untuk proyek Walatra berjalan. Progres akan diperbarui otomatis.')
+                            ->info()->send();
+                        $this->dispatch('stock-sync-updated');
+                    } catch (ValidationException $exception) {
+                        Notification::make()->title('Sinkronisasi belum dapat dijalankan')->body($exception->getMessage())->warning()->send();
+                    } catch (Throwable $exception) {
+                        report($exception);
+                        Notification::make()->title('Sinkronisasi gagal dimasukkan ke antrean')->body('Periksa koneksi queue dan worker proyek ini.')->danger()->send();
+                    }
                 }),
         ];
     }

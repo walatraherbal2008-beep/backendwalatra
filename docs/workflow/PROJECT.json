@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "name": "Walatra backend",
+  "spec_status": "ready",
+  "documents": {
+    "requirements": "docs/workflow/PRD.md",
+    "architecture": "docs/workflow/ARCHITECTURE.md",
+    "design": "docs/workflow/DESIGN.md"
+  },
+  "checks": [
+    {
+      "name": "phpunit",
+      "argv": [
+        "php",
+        "artisan",
+        "test",
+        "--compact"
+      ],
+      "timeout_seconds": 600
+    },
+    {
+      "name": "pint",
+      "argv": [
+        "vendor/bin/pint",
+        "--test",
+        "--dirty"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "name": "browser",
+      "argv": [
+        "python3",
+        "tests/browser/catalog-sync.py",
+        "--output",
+        "docs/workflow/evidence/catalog-browser"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "name": "concurrency",
+      "argv": [
+        "php",
+        "tests/Integration/run-concurrency.php"
+      ],
+      "timeout_seconds": 180
+    },
+    {
+      "name": "stock-vibium",
+      "argv": [
+        "python3",
+        "tests/browser/stock-sync-vibium.py",
+        "--output",
+        "docs/workflow/evidence/stock-vibium"
+      ],
+      "timeout_seconds": 180
+    }
+  ],
+  "tasks": [
+    {
+      "id": "WAL-001",
+      "title": "Implementasi sinkronisasi katalog dan seluruh gudang",
+      "status": "done",
+      "depends_on": [],
+      "acceptance": [
+        "Preview pemetaan dan reset pengujian mempertahankan data pelengkap produk",
+        "Sinkronisasi idempotent dan kegagalan tidak mengosongkan katalog",
+        "Checkout memeriksa kode eksternal pada seluruh gudang dan memvalidasi ulang stok",
+        "Pengujian, browser, dan dampak graph dicatat"
+      ],
+      "evidence": [
+        "docs/workflow/evidence/WAL-001.md"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "WAL-002",
+      "title": "Hubungkan kode stok produk lama tanpa reset",
+      "status": "done",
+      "depends_on": [],
+      "acceptance": [
+        "Kode identik dari API dipetakan satu-ke-satu tanpa produk duplikat atau perubahan harga/foto",
+        "Pemetaan aman dapat dijalankan dari panel dan CLI; produk tak cocok dilaporkan"
+      ],
+      "evidence": [
+        "docs/workflow/evidence/WAL-002.md"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "WAL-003",
+      "title": "Pulihkan antrean stok macet dan validasi prasyarat",
+      "status": "done",
+      "depends_on": [
+        "WAL-002"
+      ],
+      "acceptance": [
+        "Prasyarat gagal tidak membuat run queued palsu",
+        "Run kedaluwarsa menjadi failed dan dapat dicoba ulang",
+        "Run lama atau batch duplikat tidak dapat menimpa progres"
+      ],
+      "evidence": [
+        "docs/workflow/evidence/WAL-003.md"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "WAL-004",
+      "title": "Perbaiki progres dan status panel stok",
+      "status": "done",
+      "depends_on": [
+        "WAL-003"
+      ],
+      "acceptance": [
+        "Widget dan tabel polling dua detik",
+        "Panel membedakan antrean belum diproses, gagal, parsial, dan selesai",
+        "Pengguna non-superadmin ditolak"
+      ],
+      "evidence": [
+        "docs/workflow/evidence/WAL-004.md"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "WAL-005",
+      "title": "Verifikasi queue nyata dan dokumentasi worker",
+      "status": "done",
+      "depends_on": [
+        "WAL-004"
+      ],
+      "acceptance": [
+        "Vibium menguji tombol stok melalui database queue dan worker terisolasi",
+        "Suite PHP dan concurrency lulus",
+        "Perintah Redis worker dan pemetaan operasional dibuktikan"
+      ],
+      "evidence": [
+        "docs/workflow/evidence/WAL-005.md"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "WAL-006",
+      "title": "Tutup backlog perbaikan sinkronisasi stok",
+      "status": "done",
+      "depends_on": [
+        "WAL-002",
+        "WAL-003",
+        "WAL-004",
+        "WAL-005"
+      ],
+      "acceptance": [
+        "Seluruh temuan audit memiliki bukti perbaikan dan panduan operasional"
+      ],
+      "evidence": [
+        "docs/workflow/evidence/WAL-006.md"
+      ],
+      "blocker": ""
+    }
+  ]
+}

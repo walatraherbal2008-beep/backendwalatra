@@ -25,6 +25,7 @@ class ProductsTable
                     ->label('Nama produk')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('external_product_code')->label('Kode API gudang')->searchable(),
                 TextColumn::make('product_code')
                     ->label('Kode produk')
                     ->searchable(),

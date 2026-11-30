@@ -1,0 +1,154 @@
+[
+  {
+    "command": "start",
+    "exit_code": 0
+  },
+  {
+    "command": "viewport",
+    "exit_code": 0
+  },
+  {
+    "command": "go",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "fill",
+    "exit_code": 0
+  },
+  {
+    "command": "fill",
+    "exit_code": 0
+  },
+  {
+    "command": "click",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "go",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "map",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "find",
+    "exit_code": 0
+  },
+  {
+    "command": "click",
+    "exit_code": 0
+  },
+  {
+    "command": "find",
+    "exit_code": 0
+  },
+  {
+    "command": "click",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "find",
+    "exit_code": 0
+  },
+  {
+    "command": "click",
+    "exit_code": 0
+  },
+  {
+    "command": "find",
+    "exit_code": 0
+  },
+  {
+    "command": "click",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "find",
+    "exit_code": 0
+  },
+  {
+    "command": "click",
+    "exit_code": 0
+  },
+  {
+    "command": "find",
+    "exit_code": 0
+  },
+  {
+    "command": "click",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "screenshot",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "screenshot",
+    "exit_code": 0
+  },
+  {
+    "command": "viewport",
+    "exit_code": 0
+  },
+  {
+    "command": "reload",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "wait",
+    "exit_code": 0
+  },
+  {
+    "command": "screenshot",
+    "exit_code": 0
+  },
+  {
+    "command": "stop",
+    "exit_code": 0
+  }
+]

@@ -9,6 +9,8 @@
 
 ## About Laravel
 
+Sinkronisasi master produk Walatra, preview penggantian katalog pengujian, dan pemeriksaan stok seluruh gudang dijelaskan di [panduan katalog eksternal](docs/api/external-product-catalog.md).
+
 Panduan operasional server tersedia di [docs/deployment/sysadmin-first-run.md](docs/deployment/sysadmin-first-run.md).
 
 Dokumentasi endpoint publik produk, bundle, kategori, pencarian, dan filter tersedia di [API katalog produk](docs/api/product-catalog.md).

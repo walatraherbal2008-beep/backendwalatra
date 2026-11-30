@@ -1,0 +1,9 @@
+{
+  "login": true,
+  "preview": true,
+  "mapping": true,
+  "confirmation_validation": true,
+  "replacement": true,
+  "mobile_no_overflow": true,
+  "page_errors": []
+}

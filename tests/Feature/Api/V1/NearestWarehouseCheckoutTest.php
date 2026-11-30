@@ -66,7 +66,7 @@ class NearestWarehouseCheckoutTest extends TestCase
 
     private function addProduct(string $code = 'QNC', array $warehouses = ['NEAR', 'FAR'], int $quantity = 2, ?Product $product = null): ProductVariant
     {
-        $product ??= Product::factory()->create(['product_code' => $code]);
+        $product ??= Product::factory()->create(['product_code' => $code, 'external_product_code' => $code]);
         $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'name' => 'Varian '.($product->variants()->count() + 1)]);
         foreach ($warehouses as $warehouse) {
             $variant->warehouseAssignments()->create(['warehouse_code' => $warehouse]);
@@ -95,6 +95,27 @@ class NearestWarehouseCheckoutTest extends TestCase
     private function place(string $token, array $extra = [], string $key = 'nearest-order')
     {
         return $this->postJson('/api/v1/orders', [...$this->payload(), 'checkout_token' => $token, ...$extra], ['Idempotency-Key' => $key]);
+    }
+
+    public function test_unassigned_products_use_external_code_and_mapping_changes_invalidate_token(): void
+    {
+        $variant = $this->addProduct(warehouses: []);
+        $variant->product->update(['external_product_code' => 'QNC-EXT']);
+        $this->stock(['NEAR' => ['QNC-EXT' => 20, 'NEW-CODE' => 20]]);
+        $token = $this->preview()->assertOk()->json('data.checkout_token');
+        $variant->product->update(['external_product_code' => 'NEW-CODE']);
+        $this->place($token)->assertStatus(409)->assertJsonPath('code', 'CHECKOUT_CHANGED');
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_unmapped_or_delisted_product_blocks_checkout_without_contacting_stock_api(): void
+    {
+        $variant = $this->addProduct(warehouses: []);
+        $variant->product->update(['external_product_code' => null]);
+        $this->preview()->assertUnprocessable()->assertJsonValidationErrors('external_product_code');
+        $variant->product->update(['external_product_code' => 'QNC', 'external_is_listed' => false]);
+        $this->preview()->assertUnprocessable();
+        Http::assertNothingSent();
     }
 
     public function test_nearest_sufficient_warehouse_is_selected_and_stock_is_checked_again_for_order(): void
@@ -166,13 +187,13 @@ class NearestWarehouseCheckoutTest extends TestCase
         $this->assertDatabaseCount('cart_items', 2);
     }
 
-    public function test_unassigned_inactive_and_invalid_coordinate_warehouses_are_not_candidates(): void
+    public function test_inactive_unlisted_and_invalid_coordinate_warehouses_are_not_candidates(): void
     {
         $this->addProduct(warehouses: ['NEAR', 'FAR']);
         Warehouse::where('code', 'NEAR')->update(['is_active' => false]);
         Warehouse::where('code', 'FAR')->update(['latitude' => null]);
         Warehouse::create(['code' => 'UNASSIGNED', 'realname' => 'Unassigned', 'codename' => 'X', 'initial' => 'X', 'area_group' => 'pulaujawa',
-            'latitude' => -6.9, 'longitude' => 107.6, 'synced_at' => now()]);
+            'latitude' => -6.9, 'longitude' => 107.6, 'synced_at' => now(), 'is_listed' => false]);
         $this->preview()->assertStatus(409)->assertJsonPath('code', 'WAREHOUSE_NOT_AVAILABLE');
         Http::assertNothingSent();
     }
@@ -281,15 +302,15 @@ class NearestWarehouseCheckoutTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_unlisted_nearest_warehouse_is_skipped_and_unassigned_variant_is_rejected(): void
+    public function test_unlisted_nearest_warehouse_is_skipped_and_unassigned_variant_still_uses_all_warehouses(): void
     {
         $variant = $this->addProduct();
         Warehouse::where('code', 'NEAR')->update(['is_listed' => false]);
         $this->stock(['FAR' => ['QNC' => 5]]);
         $this->preview()->assertOk()->assertJsonPath('data.shipping_origin.warehouse_code', 'FAR');
         $variant->warehouseAssignments()->delete();
-        $this->preview()->assertStatus(409)->assertJsonPath('code', 'WAREHOUSE_NOT_ASSIGNED');
-        Http::assertSentCount(1);
+        $this->preview()->assertOk()->assertJsonPath('data.shipping_origin.warehouse_code', 'FAR');
+        Http::assertSentCount(2);
     }
 
     public function test_order_cancellation_does_not_release_nonexistent_reservation(): void

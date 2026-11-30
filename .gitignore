@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/.app-work/
+
+/tests/browser/__pycache__/

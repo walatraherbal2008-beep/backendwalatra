@@ -234,7 +234,7 @@ Respons charge dapat mencakup `transaction_id`, `transaction_status`, `payment_t
 | POST | `/warehouses/group` | Publik | Informasi/pengelompokan gudang sesuai kontrak |
 | POST | `/warehouses/{code}/stock` | Bearer | Memeriksa stok produk dari gudang eksternal |
 
-Request cek stok memakai `{ "product_code": "QNC", "quantity": 2 }`. `product_code` adalah kode master produk, bukan SKU varian. Respons mencakup jumlah tersedia dan kecukupan. Pemeriksaan ini tidak mereservasi stok; hasilnya dapat berubah sebelum pengiriman.
+Request cek stok memakai `{ "product_code": "QNC", "quantity": 2 }`. `product_code` adalah kode master lokal produk, bukan SKU varian. Backend menerjemahkannya melalui `external_product_code` menjadi `codename` provider; respons juga menyertakan kode eksternal. Respons mencakup jumlah tersedia dan kecukupan. Pemeriksaan ini tidak mereservasi stok; hasilnya dapat berubah sebelum pengiriman.
 
 ### API eksternal direktori dan stok Walatra
 
@@ -242,6 +242,7 @@ Host yang saat ini dipakai adalah `https://originalwalatraherbal.com/index.php`.
 
 | Operasi | Method dan URL | Body |
 |---|---|---|
+| Daftar produk | GET `?procs=produk.list` | Tidak ada; `codename` dipetakan ke kode eksternal produk |
 | Daftar gudang | POST `?procs=gudang.list` | Bergantung kontrak provider |
 | Detail gudang | POST `?procs=gudang.detail` | Form `code=<kode_gudang>` |
 | Sisa stok produk | POST `?procs=gudang.stok.sisa` | Multipart `code=<kode_gudang>`, `produk=<kode_produk>` |
@@ -319,3 +320,5 @@ Sebelum mengaktifkan shipment Everpro, konfirmasi base URL production, kredensia
 - [Monitoring transaksi toko](../store-transactions.md)
 
 Koleksi Postman tersedia di [`docs/postman/`](../postman/). Cocokkan environment Postman dengan server yang sedang diuji; jangan membagikan bearer token atau secret.
+
+Penyesuaian master produk, penggantian katalog, serta kandidat seluruh gudang: [Katalog produk API Walatra](external-product-catalog.md).

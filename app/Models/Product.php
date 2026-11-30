@@ -83,8 +83,32 @@ class Product extends Model implements HasMedia
         'slug',
         'product_code',
         'bpom_number',
+        'external_product_code',
+        'external_is_listed',
+        'external_data_present',
+        'external_synced_at',
         'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'external_is_listed' => 'boolean',
+            'external_data_present' => 'boolean',
+            'external_synced_at' => 'datetime',
+        ];
+    }
+
+    public function stockCode(): string
+    {
+        if (blank($this->external_product_code) || ! $this->external_is_listed) {
+            throw ValidationException::withMessages([
+                'external_product_code' => 'Produk belum terhubung dengan kode API gudang yang tersedia. Hubungi admin.',
+            ]);
+        }
+
+        return $this->external_product_code;
+    }
 
     public function variants(): HasMany
     {

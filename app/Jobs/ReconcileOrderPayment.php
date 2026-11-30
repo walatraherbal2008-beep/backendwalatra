@@ -15,6 +15,11 @@ class ReconcileOrderPayment implements ShouldQueue
 
     public int $timeout = 60;
 
+    public function middleware(): array
+    {
+        return [new GuardCatalogJob];
+    }
+
     public function __construct(public int $orderId)
     {
         $this->onQueue('payments');

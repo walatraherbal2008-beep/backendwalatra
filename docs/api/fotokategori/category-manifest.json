@@ -1,0 +1,110 @@
+[
+  {
+    "id": 1,
+    "name": "Pencernaan",
+    "slug": "pencernaan",
+    "image": "pencernaan.png",
+    "admin_url": "http://103.247.8.168/superadmin/categories/1/edit",
+    "uploaded": true,
+    "verified": true,
+    "icon_url": "http://103.247.8.168/storage/22/0Kbn39eqAGCHUH7o4yXM33FeWXRebcEPPNU2eyCG.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "id": 2,
+    "name": "Pernapasan dan Tenggorokan",
+    "slug": "pernapasan-dan-tenggorokan",
+    "image": "pernapasan-dan-tenggorokan.png",
+    "admin_url": "http://103.247.8.168/superadmin/categories/2/edit",
+    "uploaded": true,
+    "verified": true,
+    "icon_url": "http://103.247.8.168/storage/23/nL6yqHd09kG1sfSR0nHOIJuVq8TgmGzi8DcubD59.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "id": 3,
+    "name": "Daya Tahan Tubuh",
+    "slug": "daya-tahan-tubuh",
+    "image": "daya-tahan-tubuh.png",
+    "admin_url": "http://103.247.8.168/superadmin/categories/3/edit",
+    "uploaded": true,
+    "verified": true,
+    "icon_url": "http://103.247.8.168/storage/24/VzHx1RQ47koTdODkXzcCc4VMPzDYng8sDrkJ0IqJ.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "id": 4,
+    "name": "Sendi dan Otot",
+    "slug": "sendi-dan-otot",
+    "image": "sendi-dan-otot.png",
+    "admin_url": "http://103.247.8.168/superadmin/categories/4/edit",
+    "uploaded": true,
+    "verified": true,
+    "icon_url": "http://103.247.8.168/storage/25/Yu5wacrazQLZL8lyAO8yp5pnNhwNfJsiMWaMUbf3.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "id": 5,
+    "name": "Kesehatan Wanita",
+    "slug": "kesehatan-wanita",
+    "image": "kesehatan-wanita-v2.png",
+    "admin_url": "http://103.247.8.168/superadmin/categories/5/edit",
+    "uploaded": true,
+    "verified": true,
+    "icon_url": "http://103.247.8.168/storage/26/k366DxRwZOufEMRO5GdwYT8xA6NIkjsYoshzmXBo.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "id": 6,
+    "name": "Nutrisi dan Kebugaran",
+    "slug": "nutrisi-dan-kebugaran",
+    "image": "nutrisi-dan-kebugaran.png",
+    "admin_url": "http://103.247.8.168/superadmin/categories/6/edit",
+    "uploaded": true,
+    "verified": true,
+    "icon_url": "http://103.247.8.168/storage/27/weR7qnAeOaQWGxSSQ2EjWIZs7uVYETHTE1Um0xpo.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "id": 7,
+    "name": "Kesehatan Kulit",
+    "slug": "kesehatan-kulit",
+    "image": "kesehatan-kulit.png",
+    "admin_url": "http://103.247.8.168/superadmin/categories/7/edit",
+    "uploaded": true,
+    "verified": true,
+    "icon_url": "http://103.247.8.168/storage/28/pRq8kTlHf47cpbPODjwDys8j31AJIKP2xPQFPhtO.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "id": 8,
+    "name": "Kesehatan Mata",
+    "slug": "kesehatan-mata",
+    "image": "kesehatan-mata.png",
+    "admin_url": "http://103.247.8.168/superadmin/categories/8/edit",
+    "uploaded": true,
+    "verified": true,
+    "icon_url": "http://103.247.8.168/storage/29/8tz5x23GV6lRYVPgSQlBBi5l92xh67e79husgejq.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "id": 9,
+    "name": "Vitalitas Pria",
+    "slug": "vitalitas-pria",
+    "image": "vitalitas-pria.png",
+    "admin_url": "http://103.247.8.168/superadmin/categories/9/edit",
+    "uploaded": true,
+    "verified": true,
+    "icon_url": "http://103.247.8.168/storage/30/Vk1ODUCkHDh6dCP0esw1krvqi0o4S0im0hLYURBV.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  }
+]

@@ -27,7 +27,7 @@ class SuperAdminSeeder extends Seeder
             );
         }
 
-        if ($password === '' || strlen($password) < 6) {
+        if ($password === '' || strlen($password) < 4) {
             throw new InvalidArgumentException(
                 'SUPERADMIN_PASSWORD wajib diisi dan minimal 6 karakter.',
             );

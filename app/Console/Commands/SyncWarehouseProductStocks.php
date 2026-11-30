@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Services\Warehouse\WarehouseProductStockSnapshotSync;
+use App\Services\Warehouse\WarehouseStockSyncCoordinator;
 use Illuminate\Console\Command;
+use Illuminate\Validation\ValidationException;
 
 class SyncWarehouseProductStocks extends Command
 {
@@ -13,8 +15,17 @@ class SyncWarehouseProductStocks extends Command
 
     public function handle(WarehouseProductStockSnapshotSync $sync): int
     {
-        if (! config('services.warehouse_remaining_stock.enabled')) {
-            $this->error('API sisa stok belum diaktifkan.');
+        $coordinator = app(WarehouseStockSyncCoordinator::class);
+        try {
+            $coordinator->assertReady();
+            if (config('queue.default') !== 'sync') {
+                $result = $coordinator->start();
+                $this->info($result['created'] ? 'Sinkronisasi stok masuk antrean, ID '.$result['run']->id.'.' : 'Sinkronisasi stok masih berjalan.');
+
+                return self::SUCCESS;
+            }
+        } catch (ValidationException $exception) {
+            $this->error($exception->getMessage());
 
             return self::FAILURE;
         }

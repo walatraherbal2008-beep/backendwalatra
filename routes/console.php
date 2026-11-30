@@ -116,3 +116,6 @@ Artisan::command('logs:sanitize-external {--dry-run}', function () {
 
     return 0;
 })->purpose('Samarkan data sensitif pada log API eksternal historis');
+
+Schedule::command('products:sync-external')->hourly()->withoutOverlapping()
+    ->when(fn (): bool => (bool) config('services.product_directory.enabled'));

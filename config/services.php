@@ -82,6 +82,12 @@ return [
             'release' => env('WAREHOUSE_STOCK_RELEASE_PATH', '/stock/release'),
         ],
     ],
+    'product_directory' => [
+        'enabled' => (bool) env('PRODUCT_DIRECTORY_ENABLED', false),
+        'base_url' => env('PRODUCT_DIRECTORY_BASE_URL', 'https://originalwalatraherbal.com'),
+        'path' => env('PRODUCT_DIRECTORY_PATH', '/index.php?procs=produk.list'),
+        'timeout' => (int) env('PRODUCT_DIRECTORY_TIMEOUT', 10),
+    ],
     'warehouse_remaining_stock' => [
         'enabled' => (bool) env('WAREHOUSE_REMAINING_STOCK_ENABLED', false),
         'base_url' => env('WAREHOUSE_REMAINING_STOCK_BASE_URL', 'https://originalwalatraherbal.com'),

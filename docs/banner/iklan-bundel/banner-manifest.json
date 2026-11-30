@@ -1,0 +1,132 @@
+[
+  {
+    "name": "Banner Paket QnC Gamat + Propolis SM",
+    "bundle_name": "Paket QnC Gamat + Propolis SM",
+    "price": 305000,
+    "sort_order": 1,
+    "sources": [
+      "qnc.png",
+      "propolis.png"
+    ],
+    "background": "banner-01-background.png",
+    "image": "banner-01.png",
+    "cta_url": "https://google.com",
+    "uploaded": true,
+    "dimensions": {
+      "width": 1536,
+      "height": 625
+    },
+    "rendered": true,
+    "admin_url": "http://103.247.8.168/superadmin/banners/1/edit",
+    "verified": true,
+    "status": "active",
+    "public_id": 1,
+    "image_url": "http://103.247.8.168/storage/31/WHEjROsNyYWwY5e0ifISnWoxAIldHdXpvwYq7P8p.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "name": "Banner Paket Kurmaqu GMJ + Etaku",
+    "bundle_name": "Paket Kurmaqu GMJ + Etaku",
+    "price": 220000,
+    "sort_order": 2,
+    "sources": [
+      "kurmaqu.png",
+      "etaku.png"
+    ],
+    "background": "banner-02-background.png",
+    "image": "banner-02.png",
+    "cta_url": "https://google.com",
+    "uploaded": true,
+    "dimensions": {
+      "width": 1536,
+      "height": 625
+    },
+    "rendered": true,
+    "admin_url": "http://103.247.8.168/superadmin/banners/2/edit",
+    "verified": true,
+    "status": "active",
+    "public_id": 2,
+    "image_url": "http://103.247.8.168/storage/32/VBWPxAleefCNvqGz5Wj7yFl2mHunCuCWwYsWDN00.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "name": "Banner Paket QnC Gamat + Kurmaqu GMJ",
+    "bundle_name": "Paket QnC Gamat + Kurmaqu GMJ",
+    "price": 309000,
+    "sort_order": 3,
+    "sources": [
+      "qnc.png",
+      "kurmaqu.png"
+    ],
+    "background": "banner-03-background.png",
+    "image": "banner-03.png",
+    "cta_url": "https://google.com",
+    "uploaded": true,
+    "dimensions": {
+      "width": 1536,
+      "height": 625
+    },
+    "rendered": true,
+    "admin_url": "http://103.247.8.168/superadmin/banners/3/edit",
+    "verified": true,
+    "status": "active",
+    "public_id": 3,
+    "image_url": "http://103.247.8.168/storage/33/wcCQYJyJLmnbLdL13xfItx7mL3lkPdlcaRBy9Mbh.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "name": "Banner Paket Propolis SM + Kurmaqu GMJ",
+    "bundle_name": "Paket Propolis SM + Kurmaqu GMJ",
+    "price": 216000,
+    "sort_order": 4,
+    "sources": [
+      "propolis.png",
+      "kurmaqu.png"
+    ],
+    "background": "banner-04-background.png",
+    "image": "banner-04.png",
+    "cta_url": "https://google.com",
+    "uploaded": true,
+    "dimensions": {
+      "width": 1536,
+      "height": 625
+    },
+    "rendered": true,
+    "admin_url": "http://103.247.8.168/superadmin/banners/4/edit",
+    "verified": true,
+    "status": "active",
+    "public_id": 4,
+    "image_url": "http://103.247.8.168/storage/34/gkLQQKYhmviBBBWzPsd6QCBINzTtlbED15I5sF5x.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  },
+  {
+    "name": "Banner Paket Etaku + Propolis SM",
+    "bundle_name": "Paket Etaku + Propolis SM",
+    "price": 216000,
+    "sort_order": 5,
+    "sources": [
+      "etaku.png",
+      "propolis.png"
+    ],
+    "background": "banner-05-background.png",
+    "image": "banner-05.png",
+    "cta_url": "https://google.com",
+    "uploaded": true,
+    "dimensions": {
+      "width": 1536,
+      "height": 625
+    },
+    "rendered": true,
+    "admin_url": "http://103.247.8.168/superadmin/banners/5/edit",
+    "verified": true,
+    "status": "active",
+    "public_id": 5,
+    "image_url": "http://103.247.8.168/storage/35/z4Od6bDxp7cBqgC0kfrdrq9fiwwKaaEchwBTOoK8.png",
+    "public_verified": true,
+    "uploaded_image_matches_local": true
+  }
+]

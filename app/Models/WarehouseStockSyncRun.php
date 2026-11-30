@@ -21,6 +21,7 @@ class WarehouseStockSyncRun extends Model
     protected function casts(): array
     {
         return [
+            'total' => 'integer', 'checked' => 'integer', 'succeeded' => 'integer', 'failed' => 'integer',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];

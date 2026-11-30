@@ -4,30 +4,33 @@ namespace App\Services\Warehouse;
 
 use App\Exceptions\WarehouseUnavailableException;
 use App\Models\WarehouseProductStockSnapshot;
+use App\Services\Catalog\CatalogWriteLock;
 use Illuminate\Support\Facades\DB;
 
 class WarehouseProductStockSnapshotSync
 {
     /** @return array{checked: int, succeeded: int, failed: int} */
-    public function sync(?int $warehouseId = null, ?int $productId = null, ?callable $onProgress = null): array
+    public function sync(?int $warehouseId = null, ?int $productId = null, ?callable $onProgress = null, int $offset = 0, ?int $limit = null): array
     {
-        $pairs = DB::table('warehouse_product_variants as assignments')
-            ->join('product_variants as variants', 'variants.id', '=', 'assignments.product_variant_id')
-            ->join('products', 'products.id', '=', 'variants.product_id')
-            ->join('warehouses', 'warehouses.code', '=', 'assignments.warehouse_code')
-            ->where('variants.status', 'active')
-            ->whereNull('variants.deleted_at')
+        return app(CatalogWriteLock::class)->run(
+            fn () => $this->performSync($warehouseId, $productId, $onProgress, $offset, $limit),
+        );
+    }
+
+    private function performSync(?int $warehouseId, ?int $productId, ?callable $onProgress, int $offset, ?int $limit): array
+    {
+        $pairs = DB::table('products')
+            ->crossJoin('warehouses')
             ->where('products.status', 'active')
             ->whereNull('products.deleted_at')
+            ->whereNotNull('products.external_product_code')
+            ->where('products.external_is_listed', true)
             ->where('warehouses.is_active', true)
             ->where('warehouses.is_listed', true)
             ->when($warehouseId, fn ($query) => $query->where('warehouses.id', $warehouseId))
             ->when($productId, fn ($query) => $query->where('products.id', $productId))
-            ->select(['warehouses.id as warehouse_id', 'warehouses.code as warehouse_code', 'products.id as product_id', 'products.product_code'])
-            ->distinct()
-            ->orderBy('warehouses.code')
-            ->orderBy('products.product_code')
-            ->get();
+            ->select(['warehouses.id as warehouse_id', 'warehouses.code as warehouse_code', 'products.id as product_id', 'products.external_product_code'])
+            ->orderBy('warehouses.code')->orderBy('products.external_product_code')->get();
 
         $succeeded = 0;
         $failed = 0;
@@ -37,7 +40,7 @@ class WarehouseProductStockSnapshotSync
             $onProgress($pairs->count(), $checked, $succeeded, $failed);
         }
 
-        foreach ($pairs as $pair) {
+        foreach ($pairs->slice($offset, $limit) as $pair) {
             $snapshot = WarehouseProductStockSnapshot::query()->firstOrNew([
                 'warehouse_id' => $pair->warehouse_id,
                 'product_id' => $pair->product_id,
@@ -46,7 +49,7 @@ class WarehouseProductStockSnapshotSync
 
             try {
                 $reportedQuantity = app(WarehouseRemainingStockClient::class)
-                    ->quantity($pair->warehouse_code, $pair->product_code);
+                    ->quantity($pair->warehouse_code, $pair->external_product_code);
                 $snapshot->reported_quantity = $reportedQuantity;
                 $snapshot->available_quantity = max(0, $reportedQuantity);
                 $snapshot->status = 'succeeded';
@@ -66,7 +69,7 @@ class WarehouseProductStockSnapshotSync
             }
         }
 
-        if ($warehouseId === null && $productId === null) {
+        if ($warehouseId === null && $productId === null && $offset + $checked >= $pairs->count()) {
             $this->deleteUnassignedSnapshots();
         }
 
@@ -76,21 +79,10 @@ class WarehouseProductStockSnapshotSync
     private function deleteUnassignedSnapshots(): void
     {
         WarehouseProductStockSnapshot::query()
-            ->whereNotExists(function ($query): void {
-                $query->selectRaw('1')
-                    ->from('warehouse_product_variants as assignments')
-                    ->join('product_variants as variants', 'variants.id', '=', 'assignments.product_variant_id')
-                    ->join('products', 'products.id', '=', 'variants.product_id')
-                    ->join('warehouses', 'warehouses.code', '=', 'assignments.warehouse_code')
-                    ->whereColumn('warehouses.id', 'warehouse_product_stock_snapshots.warehouse_id')
-                    ->whereColumn('products.id', 'warehouse_product_stock_snapshots.product_id')
-                    ->where('variants.status', 'active')
-                    ->whereNull('variants.deleted_at')
-                    ->where('products.status', 'active')
-                    ->whereNull('products.deleted_at')
-                    ->where('warehouses.is_active', true)
-                    ->where('warehouses.is_listed', true);
-            })
-            ->delete();
+            ->where(function ($query): void {
+                $query->whereDoesntHave('product', fn ($products) => $products->where('status', 'active')
+                    ->whereNotNull('external_product_code')->where('external_is_listed', true))
+                    ->orWhereDoesntHave('warehouse', fn ($warehouses) => $warehouses->active());
+            })->delete();
     }
 }

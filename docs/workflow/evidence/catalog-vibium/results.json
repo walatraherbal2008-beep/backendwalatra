@@ -1,0 +1,17 @@
+{
+  "tool": "Vibium CLI",
+  "session": "catalog-test-a231a591aa5e",
+  "api": "mocked",
+  "database": "temporary SQLite",
+  "version": "vibium v26.8.21",
+  "login": true,
+  "preview_and_suggested_mapping": true,
+  "empty_confirmation_blocks_reset": true,
+  "replacement": true,
+  "routine_sync_idempotent": true,
+  "desktop_no_runtime_errors": true,
+  "mobile_no_overflow": true,
+  "two_products_after_repeat_sync": true,
+  "mobile_no_runtime_errors": true,
+  "passed": true
+}

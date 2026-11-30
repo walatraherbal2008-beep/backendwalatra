@@ -5,6 +5,7 @@ namespace App\Services\Marketplace;
 use App\Contracts\WarehouseDirectoryProvider;
 use App\Exceptions\WarehouseUnavailableException;
 use App\Models\ProductVariant;
+use App\Models\Warehouse;
 use App\Models\WarehouseProductVariant;
 use App\Services\Warehouse\ExternalWarehouseDirectoryClient;
 use App\Services\Warehouse\NearestWarehouseSelector;
@@ -26,6 +27,15 @@ class CheckoutShippingOrigin
         if (($nearest && (! $stockModeCompatible || ! config('checkout.free_shipping')))
             || (! $nearest && CheckoutStock::checkOnly())) {
             throw new WarehouseUnavailableException('Pemilihan gudang terdekat memerlukan mode stok unlimited atau check_only dan gratis ongkir.');
+        }
+        // The external product directory is global; assignments do not describe stock.
+        if ($nearest) {
+            return app(NearestWarehouseSelector::class)->select(
+                Warehouse::active()->orderBy('code')->pluck('code')->all(),
+                CheckoutStock::checkOnly() ? app(CheckoutReview::class)->productRequirements($items) : [],
+                $address,
+                $lock,
+            );
         }
         $variantIds = $items->flatMap(fn ($item) => $item->isBundle()
             ? $item->bundleListing->bundle->items->pluck('product_variant_id')
@@ -50,15 +60,6 @@ class CheckoutShippingOrigin
         }
         if (empty($common)) {
             $this->conflict('WAREHOUSE_MISMATCH', 'Barang yang dipilih belum memiliki satu titik pengiriman yang sama. Silakan ubah pilihan barang.');
-        }
-
-        if (CheckoutStock::nearest()) {
-            return app(NearestWarehouseSelector::class)->select(
-                $common,
-                CheckoutStock::checkOnly() ? app(CheckoutReview::class)->productRequirements($items) : [],
-                $address,
-                $lock,
-            );
         }
 
         $preferred = trim((string) config('checkout.preferred_warehouse_code', ''));

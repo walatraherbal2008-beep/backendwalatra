@@ -87,6 +87,7 @@ class WarehouseStockSnapshotResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->poll('2s')
             ->heading('Stok produk per gudang')
             ->description('Jumlah berasal dari pengecekan API terakhir. Stok dapat berubah setelah diperiksa dan belum berarti sudah direservasi.')
             ->defaultSort('last_attempted_at', 'desc')

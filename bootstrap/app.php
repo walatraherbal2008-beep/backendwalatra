@@ -8,6 +8,7 @@ use App\Exceptions\ShippingUnavailableException;
 use App\Exceptions\WarehouseDirectoryUnavailableException;
 use App\Exceptions\WarehouseUnavailableException;
 use App\Http\Middleware\AuditIncomingApiRequest;
+use App\Http\Middleware\GuardCatalogWrites;
 use App\Services\ApiRequestAuditResponseFinalizer;
 use App\Support\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(AuditIncomingApiRequest::class);
+        $middleware->append(GuardCatalogWrites::class);
         $middleware->alias([
             'abilities' => CheckAbilities::class,
         ]);

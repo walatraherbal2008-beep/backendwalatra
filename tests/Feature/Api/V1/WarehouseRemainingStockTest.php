@@ -26,7 +26,7 @@ class WarehouseRemainingStockTest extends TestCase
         Http::preventStrayRequests();
         Warehouse::create(['code' => '5504027954349', 'realname' => 'Tasikmalaya', 'codename' => 'TASIK', 'initial' => 'TS',
             'area_group' => 'pulaujawa', 'synced_at' => now()]);
-        Product::factory()->create(['product_code' => 'QNC']);
+        Product::factory()->create(['product_code' => 'QNC', 'external_product_code' => 'QNC']);
     }
 
     private function authenticate(string $status = 'active', array $abilities = ['customer-api']): void
@@ -37,6 +37,22 @@ class WarehouseRemainingStockTest extends TestCase
     private function stock(array $payload = [])
     {
         return $this->postJson('/api/v1/warehouses/5504027954349/stock', $payload ?: ['product_code' => 'QNC', 'quantity' => 2]);
+    }
+
+    public function test_local_code_is_translated_to_external_code_and_unmapped_products_are_rejected(): void
+    {
+        $this->authenticate();
+        Product::query()->update(['external_product_code' => null]);
+        $this->stock()->assertUnprocessable()->assertJsonValidationErrors('external_product_code');
+        Http::assertNothingSent();
+        Product::query()->update(['external_product_code' => 'QNC-API']);
+        Http::fake(['*' => Http::response(['error' => '', 'data' => ['jumlah' => 498]])]);
+        $this->stock()->assertOk()->assertJsonPath('data.product_code', 'QNC')
+            ->assertJsonPath('data.external_product_code', 'QNC-API');
+        Http::assertSent(fn ($request) => collect($request->data())->pluck('contents', 'name')['produk'] === 'QNC-API');
+        Product::query()->update(['external_is_listed' => false]);
+        $this->stock()->assertUnprocessable();
+        Http::assertSentCount(1);
     }
 
     public function test_endpoint_sends_multipart_product_code_and_preserves_zero_stock(): void

@@ -1,10 +1,10 @@
-<x-filament-widgets::widget>
+<x-filament-widgets::widget wire:poll.2s="refreshStatus">
     <x-filament::section>
         @php
             $statusClass = match ($run?->status) {
                 'running' => 'warehouse-stock-sync-status--running',
                 'completed' => 'warehouse-stock-sync-status--completed',
-                'failed' => 'warehouse-stock-sync-status--failed',
+                'failed', 'partial' => 'warehouse-stock-sync-status--failed',
                 default => 'warehouse-stock-sync-status--idle',
             };
         @endphp
@@ -77,6 +77,17 @@
                         </div>
                     </div>
                     <p class="warehouse-stock-sync-percent">{{ $percentage }}%</p>
+                @endif
+
+                <p class="warehouse-stock-sync-copy">{{ $readiness['products'] }} produk siap × {{ $readiness['warehouses'] }} gudang aktif. {{ $readiness['unmapped'] }} produk aktif belum memiliki kode API.</p>
+                @if (! $readiness['api_enabled'])
+                    <p class="warehouse-stock-sync-error">API sisa stok belum aktif. Aktifkan WAREHOUSE_REMAINING_STOCK_ENABLED.</p>
+                @endif
+                @if ($readiness['products'] === 0)
+                    <p class="warehouse-stock-sync-error">Belum ada produk siap diperiksa. Gunakan Hubungkan kode produk terlebih dahulu.</p>
+                @endif
+                @if ($run?->status === 'queued')
+                    <p class="warehouse-stock-sync-copy">Menunggu worker proyek Walatra. Dari root proyek jalankan <code>php artisan queue:work {{ config('queue.default') }} --queue=otp,payments,default --sleep=1 --tries=3 --timeout=60</code>. Jika tidak ada progres selama 5 menit, proses dapat dicoba ulang.</p>
                 @endif
 
                 @if ($run?->error)

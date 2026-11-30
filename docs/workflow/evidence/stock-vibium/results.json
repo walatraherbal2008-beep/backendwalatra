@@ -1,0 +1,19 @@
+{
+  "tool": "Vibium CLI",
+  "queue": "database with real worker",
+  "api": "mocked",
+  "passed": true,
+  "no_candidates_blocks_dispatch": true,
+  "map_existing_product": true,
+  "queued_state_and_worker_guidance": true,
+  "automatic_polling_after_worker": true,
+  "run": {
+    "status": "completed",
+    "checked": 12,
+    "succeeded": 12,
+    "failed": 0,
+    "total": 12
+  },
+  "two_batches_completed": true,
+  "mobile_no_overflow": true
+}

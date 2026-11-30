@@ -1,0 +1,161 @@
+{
+  "target_admin": "http://103.247.8.168/admin",
+  "price_policy": "sum_of_existing_component_variant_prices_without_discount",
+  "requested_listing_status": "active",
+  "upload_status": "complete",
+  "bundles": [
+    {
+      "name": "Paket QnC Gamat + Propolis SM",
+      "image": "bundle-01-qnc-propolis.png",
+      "items": [
+        {
+          "master_product_name": "Jelly Gamat QnC",
+          "source_image": "qnc.png",
+          "quantity": 1
+        },
+        {
+          "master_product_name": "PROPOLIS SM",
+          "source_image": "propolis.png",
+          "quantity": 1
+        }
+      ],
+      "price": 305000,
+      "master_bundle_url": "http://103.247.8.168/superadmin/product-bundles/4/edit",
+      "master_status": "active",
+      "master_verified": true,
+      "store_listing_url": "http://103.247.8.168/admin/store-bundle-listings/1/edit",
+      "store_listing_status": "active",
+      "store_listing_verified": true,
+      "code": "BND-FXVHDFN7",
+      "public_slug": "paket-qnc-gamat-propolis-sm",
+      "public_listing_id": 1,
+      "uploaded_image_url": "http://103.247.8.168/storage/17/x9i9u8HTEGSTX3yMIc5S7jZgg0NhGVIJHEyxKesm.png",
+      "public_verified": true,
+      "uploaded_image_matches_local": true
+    },
+    {
+      "name": "Paket Kurmaqu GMJ + Etaku",
+      "image": "bundle-02-kurmaqu-etaku.png",
+      "items": [
+        {
+          "master_product_name": "SarikurmaQU",
+          "source_image": "kurmaqu.png",
+          "quantity": 1
+        },
+        {
+          "master_product_name": "SUSU KAMBING ETAKU VERSI TERBARU",
+          "source_image": "etaku.png",
+          "quantity": 1
+        }
+      ],
+      "price": 220000,
+      "master_bundle_url": "http://103.247.8.168/superadmin/product-bundles/5/edit",
+      "master_status": "active",
+      "master_verified": true,
+      "store_listing_url": "http://103.247.8.168/admin/store-bundle-listings/2/edit",
+      "store_listing_status": "active",
+      "store_listing_verified": true,
+      "code": "BND-ETSEW3KN",
+      "public_slug": "paket-kurmaqu-gmj-etaku",
+      "public_listing_id": 2,
+      "uploaded_image_url": "http://103.247.8.168/storage/18/WQEwMrSpqzg24PnlkpRAzegiAkMpQqg1yA2EFXQM.png",
+      "public_verified": true,
+      "uploaded_image_matches_local": true
+    },
+    {
+      "name": "Paket QnC Gamat + Kurmaqu GMJ",
+      "image": "bundle-03-qnc-kurmaqu.png",
+      "items": [
+        {
+          "master_product_name": "Jelly Gamat QnC",
+          "source_image": "qnc.png",
+          "quantity": 1
+        },
+        {
+          "master_product_name": "SarikurmaQU",
+          "source_image": "kurmaqu.png",
+          "quantity": 1
+        }
+      ],
+      "price": 309000,
+      "master_bundle_url": "http://103.247.8.168/superadmin/product-bundles/6/edit",
+      "master_status": "active",
+      "master_verified": true,
+      "store_listing_url": "http://103.247.8.168/admin/store-bundle-listings/3/edit",
+      "store_listing_status": "active",
+      "store_listing_verified": true,
+      "code": "BND-18CIZSVH",
+      "public_slug": "paket-qnc-gamat-kurmaqu-gmj",
+      "public_listing_id": 3,
+      "uploaded_image_url": "http://103.247.8.168/storage/19/ptIEdSgBOndfMMAfk2Z6WAJpjfoxam581J3NrdFx.png",
+      "public_verified": true,
+      "uploaded_image_matches_local": true
+    },
+    {
+      "name": "Paket Propolis SM + Kurmaqu GMJ",
+      "image": "bundle-04-propolis-kurmaqu.png",
+      "items": [
+        {
+          "master_product_name": "PROPOLIS SM",
+          "source_image": "propolis.png",
+          "quantity": 1
+        },
+        {
+          "master_product_name": "SarikurmaQU",
+          "source_image": "kurmaqu.png",
+          "quantity": 1
+        }
+      ],
+      "price": 216000,
+      "master_bundle_url": "http://103.247.8.168/superadmin/product-bundles/7/edit",
+      "master_status": "active",
+      "master_verified": true,
+      "store_listing_url": "http://103.247.8.168/admin/store-bundle-listings/4/edit",
+      "store_listing_status": "active",
+      "store_listing_verified": true,
+      "code": "BND-KDTGWO42",
+      "public_slug": "paket-propolis-sm-kurmaqu-gmj",
+      "public_listing_id": 4,
+      "uploaded_image_url": "http://103.247.8.168/storage/20/Ri5YIQsp1cj4qu6OpVM3GLj2oP2emEfwuPQa0ipi.png",
+      "public_verified": true,
+      "uploaded_image_matches_local": true
+    },
+    {
+      "name": "Paket Etaku + Propolis SM",
+      "image": "bundle-05-etaku-propolis.png",
+      "items": [
+        {
+          "master_product_name": "SUSU KAMBING ETAKU VERSI TERBARU",
+          "source_image": "etaku.png",
+          "quantity": 1
+        },
+        {
+          "master_product_name": "PROPOLIS SM",
+          "source_image": "propolis.png",
+          "quantity": 1
+        }
+      ],
+      "price": 216000,
+      "master_bundle_url": "http://103.247.8.168/superadmin/product-bundles/8/edit",
+      "master_status": "active",
+      "master_verified": true,
+      "store_listing_url": "http://103.247.8.168/admin/store-bundle-listings/5/edit",
+      "store_listing_status": "active",
+      "store_listing_verified": true,
+      "code": "BND-NQLS1ADS",
+      "public_slug": "paket-etaku-propolis-sm",
+      "public_listing_id": 5,
+      "uploaded_image_url": "http://103.247.8.168/storage/21/YnIw3APGriz7acYzdbyqHdHaT78DN4fE0qSYqLvz.png",
+      "public_verified": true,
+      "uploaded_image_matches_local": true
+    }
+  ],
+  "store": {
+    "id": 1,
+    "name": "Toko Jaya Abadi Selamanya",
+    "slug": "toko-jaya-abadi-selamanya",
+    "code": "TOKO-VSZZ3DMJ",
+    "city": "Bandung Barat",
+    "province": "Jawa Barat"
+  }
+}

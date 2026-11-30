@@ -56,3 +56,7 @@ Nama, kode, alamat, kode pos, dan koordinat titik pengiriman disimpan sebagai sn
 Mode stok terpisah dari `ORDER_PROCESSING_MODE`. Kontrak eksternal saat ini memakai SKU dan quantity; alokasi stok per gudang perlu disesuaikan ketika API stok siap. Tidak ada jumlah stok fisik yang diklaim tersedia hanya berdasarkan penetapan gudang.
 
 Penetapan varian memakai tabel yang sudah tersedia. Snapshot asal dan mode stok pada order membutuhkan migrasi `2026_11_09_000000_add_shipping_origin_and_stock_mode_to_orders_table`.
+
+## Integrasi katalog eksternal
+
+Ketika `PRODUCT_DIRECTORY_ENABLED=true`, kandidat stok/checkout mencakup seluruh gudang aktif dan terdaftar, tanpa penetapan manual per varian. Penetapan manual hanya berlaku pada mode legacy. Lihat [panduan katalog eksternal](api/external-product-catalog.md).

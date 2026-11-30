@@ -6,6 +6,7 @@ use App\Contracts\WarehouseDirectoryProvider;
 use App\Exceptions\WarehouseDirectoryUnavailableException;
 use App\Models\ProductVariant;
 use App\Services\Warehouse\WarehouseProductAssignmentService;
+use App\Support\CheckoutStock;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -92,7 +93,7 @@ class VariantsRelationManager extends RelationManager
                     ->required(),
                 Select::make('warehouse_codes')
                     ->label('Gudang penyedia')
-                    ->visible(fn (string $operation): bool => $operation === 'edit')
+                    ->visible(fn (string $operation): bool => $operation === 'edit' && ! CheckoutStock::nearest())
                     ->multiple()
                     ->searchable()
                     ->preload()
