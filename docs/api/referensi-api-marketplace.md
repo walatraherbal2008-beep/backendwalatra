@@ -234,7 +234,7 @@ Respons charge dapat mencakup `transaction_id`, `transaction_status`, `payment_t
 | POST | `/warehouses/group` | Publik | Informasi/pengelompokan gudang sesuai kontrak |
 | POST | `/warehouses/{code}/stock` | Bearer | Memeriksa stok produk dari gudang eksternal |
 
-Request cek stok memakai `{ "product_code": "QNC", "quantity": 2 }`. `product_code` adalah kode master lokal produk, bukan SKU varian. Backend menerjemahkannya melalui `external_product_code` menjadi `codename` provider; respons juga menyertakan kode eksternal. Respons mencakup jumlah tersedia dan kecukupan. Pemeriksaan ini tidak mereservasi stok; hasilnya dapat berubah sebelum pengiriman.
+Request cek stok memakai `{ "variant_id": 123, "quantity": 2 }`. ID adalah varian lokal. Backend memakai `product_variants.external_product_code` untuk menerjemahkan ke `codename` provider. Respons memuat kode produk lokal, ID/SKU varian, kode eksternal, jumlah tersedia, dan kecukupan. Request lama memakai `product_code` hanya diterima jika tepat satu varian aktif; jika ambigu, backend meminta `variant_id` dengan 422. Pemeriksaan ini tidak mereservasi stok.
 
 ### API eksternal direktori dan stok Walatra
 
@@ -242,7 +242,7 @@ Host yang saat ini dipakai adalah `https://originalwalatraherbal.com/index.php`.
 
 | Operasi | Method dan URL | Body |
 |---|---|---|
-| Daftar produk | GET `?procs=produk.list` | Tidak ada; `codename` dipetakan ke kode eksternal produk |
+| Daftar produk | GET `?procs=produk.list` | Tidak ada; `codename` disimpan sebagai referensi lokal dan dipetakan ke varian |
 | Daftar gudang | POST `?procs=gudang.list` | Bergantung kontrak provider |
 | Detail gudang | POST `?procs=gudang.detail` | Form `code=<kode_gudang>` |
 | Sisa stok produk | POST `?procs=gudang.stok.sisa` | Multipart `code=<kode_gudang>`, `produk=<kode_produk>` |

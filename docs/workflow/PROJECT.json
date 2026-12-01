@@ -54,6 +54,16 @@
         "docs/workflow/evidence/stock-vibium"
       ],
       "timeout_seconds": 180
+    },
+    {
+      "name": "variant-vibium",
+      "argv": [
+        "python3",
+        "tests/browser/product-code-options-vibium.py",
+        "--output",
+        "docs/workflow/evidence/variant-stock-vibium"
+      ],
+      "timeout_seconds": 180
     }
   ],
   "tasks": [
@@ -153,6 +163,24 @@
       ],
       "evidence": [
         "docs/workflow/evidence/WAL-006.md"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "WAL-007",
+      "title": "Pemetaan stok API per varian dan referensi lokal",
+      "status": "done",
+      "depends_on": [
+        "WAL-006"
+      ],
+      "acceptance": [
+        "Sinkronisasi hanya memperbarui referensi API lokal tanpa membuat produk",
+        "Kode unik per varian, migrasi lama hanya bila tidak ambigu, dropdown menyembunyikan kode terpakai",
+        "Checkout, bundle, endpoint stok dan snapshot memakai pemetaan varian",
+        "Migrasi, regresi, browser dan dampak graph diverifikasi"
+      ],
+      "evidence": [
+        "docs/workflow/evidence/WAL-007.md"
       ],
       "blocker": ""
     }

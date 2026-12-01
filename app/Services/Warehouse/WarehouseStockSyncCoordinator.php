@@ -3,7 +3,7 @@
 namespace App\Services\Warehouse;
 
 use App\Jobs\SyncWarehouseStockSnapshots;
-use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Warehouse;
 use App\Models\WarehouseStockSyncRun;
 use Illuminate\Support\Facades\Bus;
@@ -16,8 +16,8 @@ class WarehouseStockSyncCoordinator
     public function readiness(): array
     {
         return [
-            'products' => Product::where('status', 'active')->whereNotNull('external_product_code')->where('external_is_listed', true)->count(),
-            'unmapped' => Product::where('status', 'active')->whereNull('external_product_code')->count(),
+            'products' => ProductVariant::stockReady()->count(),
+            'unmapped' => ProductVariant::where('status', 'active')->whereHas('product', fn ($query) => $query->where('status', 'active'))->where(fn ($query) => $query->whereNull('external_product_code')->orWhereDoesntHave('externalStockProduct', fn ($entry) => $entry->where('is_listed', true)))->count(),
             'warehouses' => Warehouse::active()->count(),
             'api_enabled' => (bool) config('services.warehouse_remaining_stock.enabled'),
         ];
@@ -29,7 +29,7 @@ class WarehouseStockSyncCoordinator
         $message = match (true) {
             ! $state['api_enabled'] => 'Aktifkan WAREHOUSE_REMAINING_STOCK_ENABLED terlebih dahulu.',
             $state['warehouses'] === 0 => 'Belum ada gudang aktif dan terdaftar. Sinkronkan master gudang dahulu.',
-            $state['products'] === 0 => 'Belum ada produk aktif dengan kode API gudang. Gunakan Hubungkan kode produk atau products:map-stock-codes.',
+            $state['products'] === 0 => 'Belum ada varian aktif dengan kode API gudang. Petakan kode pada varian atau gunakan products:map-stock-codes.',
             default => null,
         };
         if ($message !== null) {

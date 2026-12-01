@@ -99,17 +99,6 @@ class Product extends Model implements HasMedia
         ];
     }
 
-    public function stockCode(): string
-    {
-        if (blank($this->external_product_code) || ! $this->external_is_listed) {
-            throw ValidationException::withMessages([
-                'external_product_code' => 'Produk belum terhubung dengan kode API gudang yang tersedia. Hubungi admin.',
-            ]);
-        }
-
-        return $this->external_product_code;
-    }
-
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class);

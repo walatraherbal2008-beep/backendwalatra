@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products\RelationManagers;
 
 use App\Contracts\WarehouseDirectoryProvider;
 use App\Exceptions\WarehouseDirectoryUnavailableException;
+use App\Filament\Resources\Products\Schemas\WarehouseProductCodeOptions;
 use App\Models\ProductVariant;
 use App\Services\Warehouse\WarehouseProductAssignmentService;
 use App\Support\CheckoutStock;
@@ -50,6 +51,8 @@ class VariantsRelationManager extends RelationManager
 
     public function form(Schema $schema): Schema
     {
+        $stockCodes = new WarehouseProductCodeOptions;
+
         return $schema
             ->components([
                 TextInput::make('name')
@@ -57,6 +60,13 @@ class VariantsRelationManager extends RelationManager
                     ->required()
                     ->maxLength(255)
                     ->helperText('Nama varian tidak boleh sama dalam satu produk.'),
+                Select::make('external_product_code')
+                    ->label('Kode stok API gudang')
+                    ->options(fn (?ProductVariant $record): array => $stockCodes->options($record))
+                    ->placeholder(fn (?ProductVariant $record): string => $stockCodes->placeholder($record))
+                    ->searchable()->unique(ignoreRecord: true)
+                    ->validationMessages(['unique' => 'Kode API gudang sudah digunakan varian lain.'])
+                    ->helperText(fn (?ProductVariant $record): string => $stockCodes->message($record)),
                 SpatieMediaLibraryFileUpload::make('image')
                     ->label('Foto varian')
                     ->collection('image')
@@ -130,6 +140,7 @@ class VariantsRelationManager extends RelationManager
                 TextColumn::make('sku')
                     ->label('SKU')
                     ->searchable(),
+                TextColumn::make('external_product_code')->label('Kode stok API')->placeholder('Belum dipetakan')->searchable(),
                 TextColumn::make('price')
                     ->label('Harga')
                     ->numeric(decimalPlaces: 0, decimalSeparator: '.', thousandsSeparator: '')
@@ -160,7 +171,18 @@ class VariantsRelationManager extends RelationManager
             ])
             ->headerActions([
                 CreateAction::make()
-                    ->label('Tambah Varian'),
+                    ->label('Tambah Varian')
+                    ->using(function (array $data): ProductVariant {
+                        try {
+                            return $this->getOwnerRecord()->variants()->create($data);
+                        } catch (ValidationException $exception) {
+                            $errors = [];
+                            foreach ($exception->errors() as $field => $messages) {
+                                $errors[$this->getMountedActionSchema()->getStatePath().'.'.$field] = $messages;
+                            }
+                            throw ValidationException::withMessages($errors);
+                        }
+                    }),
             ])
             ->recordActions([
                 EditAction::make()
@@ -177,7 +199,9 @@ class VariantsRelationManager extends RelationManager
 
                         try {
                             return DB::transaction(function () use ($record, $data, $warehouseCodes): ProductVariant {
-                                app(WarehouseProductAssignmentService::class)->sync($record, $warehouseCodes);
+                                if (! CheckoutStock::nearest()) {
+                                    app(WarehouseProductAssignmentService::class)->sync($record, $warehouseCodes);
+                                }
                                 $record->update($data);
 
                                 return $record;

@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     <x-filament::section heading="Daftar produk dari API Walatra">
-        <p>Sinkronisasi rutin menambahkan produk baru sebagai draft dan memperbarui status provider. Harga, foto, kategori, dan varian lokal tetap dikelola superadmin.</p>
+        <p>Sinkronisasi memperbarui referensi kode stok yang disimpan di database. Buat produk dan varian sendiri, lalu pilih kode stok pada setiap varian. Harga, foto, nama, dan SKU tetap dikelola superadmin.</p>
         <div style="display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem">
             <x-filament::button wire:click="syncProducts" wire:loading.attr="disabled" wire:target="syncProducts,loadPreview,replaceCatalog">Sinkronisasi rutin</x-filament::button>
             <x-filament::button color="gray" wire:click="loadPreview" wire:loading.attr="disabled" wire:target="syncProducts,loadPreview,replaceCatalog">Ambil preview penggantian</x-filament::button>

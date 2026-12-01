@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\V1;
 use App\Contracts\WarehouseStockProvider;
 use App\Models\Address;
 use App\Models\CartItem;
+use App\Models\ExternalStockProduct;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductBundle;
@@ -67,7 +68,8 @@ class NearestWarehouseCheckoutTest extends TestCase
     private function addProduct(string $code = 'QNC', array $warehouses = ['NEAR', 'FAR'], int $quantity = 2, ?Product $product = null): ProductVariant
     {
         $product ??= Product::factory()->create(['product_code' => $code, 'external_product_code' => $code]);
-        $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'name' => 'Varian '.($product->variants()->count() + 1)]);
+        ExternalStockProduct::firstOrCreate(['code' => $code], ['name' => $code, 'is_listed' => true]);
+        $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'name' => 'Varian '.($product->variants()->count() + 1), 'external_product_code' => $code]);
         foreach ($warehouses as $warehouse) {
             $variant->warehouseAssignments()->create(['warehouse_code' => $warehouse]);
         }
@@ -100,10 +102,12 @@ class NearestWarehouseCheckoutTest extends TestCase
     public function test_unassigned_products_use_external_code_and_mapping_changes_invalidate_token(): void
     {
         $variant = $this->addProduct(warehouses: []);
-        $variant->product->update(['external_product_code' => 'QNC-EXT']);
+        ExternalStockProduct::create(['code' => 'QNC-EXT', 'name' => 'QNC EXT', 'is_listed' => true]);
+        ExternalStockProduct::create(['code' => 'NEW-CODE', 'name' => 'Baru', 'is_listed' => true]);
+        $variant->update(['external_product_code' => 'QNC-EXT']);
         $this->stock(['NEAR' => ['QNC-EXT' => 20, 'NEW-CODE' => 20]]);
         $token = $this->preview()->assertOk()->json('data.checkout_token');
-        $variant->product->update(['external_product_code' => 'NEW-CODE']);
+        $variant->update(['external_product_code' => 'NEW-CODE']);
         $this->place($token)->assertStatus(409)->assertJsonPath('code', 'CHECKOUT_CHANGED');
         $this->assertDatabaseCount('orders', 0);
     }
@@ -111,9 +115,10 @@ class NearestWarehouseCheckoutTest extends TestCase
     public function test_unmapped_or_delisted_product_blocks_checkout_without_contacting_stock_api(): void
     {
         $variant = $this->addProduct(warehouses: []);
-        $variant->product->update(['external_product_code' => null]);
+        $variant->update(['external_product_code' => null]);
         $this->preview()->assertUnprocessable()->assertJsonValidationErrors('external_product_code');
-        $variant->product->update(['external_product_code' => 'QNC', 'external_is_listed' => false]);
+        $variant->update(['external_product_code' => 'QNC']);
+        ExternalStockProduct::where('code', 'QNC')->update(['is_listed' => false]);
         $this->preview()->assertUnprocessable();
         Http::assertNothingSent();
     }
@@ -163,18 +168,28 @@ class NearestWarehouseCheckoutTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    public function test_variants_and_bundle_components_share_one_stock_pool_per_product(): void
+    public function test_variants_have_separate_stock_pools_and_bundles_aggregate_the_same_variant(): void
     {
         $variant = $this->addProduct(quantity: 2);
-        $this->addProduct(quantity: 3, product: $variant->product);
+        $this->addProduct(code: 'PFT', quantity: 3, product: $variant->product);
         $bundle = ProductBundle::factory()->create();
         ProductBundleItem::factory()->create(['product_bundle_id' => $bundle->id, 'product_variant_id' => $variant->id, 'quantity' => 3]);
         $listing = StoreBundleListing::factory()->create(['product_bundle_id' => $bundle->id]);
         $this->postJson('/api/v1/cart/items', ['type' => 'bundle', 'bundle_listing_id' => $listing->id, 'quantity' => 2])->assertOk();
-        $this->stock(['NEAR' => ['QNC' => 10], 'FAR' => ['QNC' => 11]]);
-        $this->preview()->assertOk()->assertJsonPath('data.shipping_origin.warehouse_code', 'FAR')
-            ->assertJsonPath('data.stock_check.items.0.requested_quantity', 11)->assertJsonCount(1, 'data.stock_check.items');
-        Http::assertSentCount(2);
+        $this->stock(['NEAR' => ['QNC' => 7, 'PFT' => 30], 'FAR' => ['QNC' => 8, 'PFT' => 3]]);
+        $preview = $this->preview()->assertOk()->assertJsonPath('data.shipping_origin.warehouse_code', 'FAR')
+            ->assertJsonPath('data.stock_check.items.0.external_product_code', 'PFT')
+            ->assertJsonPath('data.stock_check.items.0.requested_quantity', 3)
+            ->assertJsonPath('data.stock_check.items.1.external_product_code', 'QNC')
+            ->assertJsonPath('data.stock_check.items.1.requested_quantity', 8)->assertJsonCount(2, 'data.stock_check.items');
+        Http::assertSentCount(4);
+        $order = $this->place($preview->json('data.checkout_token'))->assertCreated()
+            ->assertJsonPath('data.stock_check.items.0.external_product_code', 'PFT')
+            ->assertJsonPath('data.stock_check.items.0.requested_quantity', 3)
+            ->assertJsonPath('data.stock_check.items.1.external_product_code', 'QNC')
+            ->assertJsonPath('data.stock_check.items.1.requested_quantity', 8);
+        $this->assertNotNull($order->json('data.id'));
+        Http::assertSentCount(8);
     }
 
     public function test_no_order_is_split_when_different_products_only_have_stock_in_different_warehouses(): void

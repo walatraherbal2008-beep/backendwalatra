@@ -60,13 +60,13 @@ def check_stock(base, out):
         vb('go',base+'/superadmin/warehouse-stocks/warehouse-stock-snapshots')
         wait("document.readyState==='complete' && !!window.Livewire")
         (out/'initial-map.json').write_text(json.dumps(vb('map'),indent=2))
-        vb('wait','text','Belum ada produk siap diperiksa')
+        vb('wait','text','Belum ada varian siap diperiksa')
         click('Sinkronisasi stok');click('Konfirmasi');vb('wait','text','Sinkronisasi belum dapat dijalankan')
         with sqlite3.connect(ENV['WALATRA_BROWSER_DB']) as db:
             assert db.execute('select count(*) from jobs').fetchone()[0]==0
         result['no_candidates_blocks_dispatch']=True
-        click('Hubungkan kode produk');click('Konfirmasi');vb('wait','text','Pemetaan kode produk selesai')
-        wait("document.body.innerText.includes('1 produk siap')")
+        click('Hubungkan kode varian');click('Konfirmasi');vb('wait','text','Pemetaan kode varian selesai')
+        wait("document.body.innerText.includes('1 varian siap')")
         result['map_existing_product']=True
         click('Sinkronisasi stok');click('Konfirmasi');vb('wait','text','Sinkronisasi masuk antrean')
         wait("document.body.innerText.includes('Menunggu antrean')")

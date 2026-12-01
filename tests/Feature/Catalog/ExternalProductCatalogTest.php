@@ -6,6 +6,7 @@ use App\Exceptions\WarehouseUnavailableException;
 use App\Filament\Pages\ReplaceCatalog;
 use App\Jobs\SyncWarehouseStockSnapshots;
 use App\Models\Category;
+use App\Models\ExternalStockProduct;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -67,19 +68,21 @@ class ExternalProductCatalogTest extends TestCase
 
     public function test_sync_is_idempotent_preserves_local_data_and_marks_missing_without_deleting(): void
     {
-        $old = Product::factory()->create(['external_product_code' => 'SPJ']);
+        $old = ExternalStockProduct::create(['code' => 'SPJ', 'name' => 'SPJ', 'is_listed' => true]);
+        $product = Product::factory()->create(['name' => 'Nama lokal khusus']);
+        $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'price' => 12345]);
+        $sku = $variant->sku;
         $this->directory();
         $sync = app(SyncExternalProducts::class);
         $this->assertSame(2, $sync->sync()['created']);
-        $product = Product::where('external_product_code', 'QNC')->sole();
-        $this->assertSame('draft', $product->status);
-        $product->update(['name' => 'Nama lokal khusus']);
-        $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'price' => 12345]);
         $this->assertSame(0, $sync->sync()['created']);
+        $this->assertDatabaseCount('products', 1);
+        $this->assertDatabaseCount('product_variants', 1);
         $this->assertSame('Nama lokal khusus', $product->fresh()->name);
+        $this->assertSame($sku, $variant->fresh()->sku);
         $this->assertSame('12345.00', $variant->fresh()->price);
-        $this->assertFalse($old->fresh()->external_is_listed);
-        $this->assertFalse(Product::where('external_product_code', 'PFT')->sole()->external_data_present);
+        $this->assertFalse($old->fresh()->is_listed);
+        $this->assertFalse(ExternalStockProduct::where('code', 'PFT')->sole()->data_present);
         Http::assertSent(fn ($request) => $request->method() === 'GET' && str_ends_with($request->url(), '?procs=produk.list'));
     }
 
@@ -221,8 +224,10 @@ class ExternalProductCatalogTest extends TestCase
 
     public function test_stock_snapshots_cover_all_active_warehouses_without_assignments(): void
     {
-        $product = Product::factory()->create(['external_product_code' => 'QNC']);
-        Product::factory()->create(); // not mapped, never sent
+        $product = Product::factory()->create();
+        ExternalStockProduct::create(['code' => 'QNC', 'name' => 'QNC', 'is_listed' => true]);
+        ProductVariant::factory()->create(['product_id' => $product->id, 'external_product_code' => 'QNC']);
+        ProductVariant::factory()->create(); // not mapped, never sent
         foreach (['A', 'B'] as $code) {
             Warehouse::create(['code' => $code, 'realname' => $code, 'codename' => $code, 'initial' => $code, 'area_group' => 'pulaujawa', 'synced_at' => now()]);
         }
@@ -239,7 +244,8 @@ class ExternalProductCatalogTest extends TestCase
     {
         Queue::fake();
         for ($number = 0; $number < 12; $number++) {
-            Product::factory()->create(['external_product_code' => 'P'.$number]);
+            ExternalStockProduct::create(['code' => 'P'.$number, 'name' => 'Provider '.$number, 'is_listed' => true]);
+            ProductVariant::factory()->create(['external_product_code' => 'P'.$number]);
         }
         Warehouse::create(['code' => 'A', 'realname' => 'A', 'codename' => 'A', 'initial' => 'A', 'area_group' => 'pulaujawa', 'synced_at' => now()]);
         Http::fake(['*' => Http::response(['error' => '', 'data' => ['jumlah' => 10]])]);

@@ -13,9 +13,9 @@ class MapExistingStockProducts extends Command
     public function handle(\App\Services\Warehouse\MapExistingStockProducts $mapper): int
     {
         $result = $mapper->map();
-        $this->info("{$result['mapped']} produk dihubungkan; {$result['unmapped']} produk aktif belum terhubung.");
+        $this->info("{$result['mapped']} varian dihubungkan; {$result['unmapped']} varian aktif belum terhubung.");
         if ($result['conflicts'] !== []) {
-            $this->warn('Kode sudah dimiliki produk lain: '.implode(', ', $result['conflicts']));
+            $this->warn('Kode sudah dimiliki varian lain: '.implode(', ', $result['conflicts']));
         }
 
         return self::SUCCESS;

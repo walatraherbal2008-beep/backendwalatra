@@ -2,9 +2,6 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
-use App\Exceptions\WarehouseUnavailableException;
-use App\Models\Product;
-use App\Services\Warehouse\ExternalProductDirectoryClient;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
@@ -28,21 +25,6 @@ class ProductForm
                     ->dehydrated(false)
                     ->hiddenOn('create')
                     ->helperText('Kode produk dibuat otomatis dan tidak dapat diubah.'),
-                Select::make('external_product_code')
-                    ->label('Kode produk API gudang')
-                    ->options(function (): array {
-                        if (! config('services.product_directory.enabled')) {
-                            return Product::whereNotNull('external_product_code')->pluck('external_product_code', 'external_product_code')->all();
-                        }
-                        try {
-                            return collect(app(ExternalProductDirectoryClient::class)->products())
-                                ->mapWithKeys(fn (array $row): array => [$row['codename'] => $row['codename'].' — '.$row['realname']])->all();
-                        } catch (WarehouseUnavailableException) {
-                            return Product::whereNotNull('external_product_code')->pluck('external_product_code', 'external_product_code')->all();
-                        }
-                    })
-                    ->searchable()->unique(ignoreRecord: true)
-                    ->helperText('Kode eksternal untuk pemeriksaan stok. Kode lokal tetap digunakan sebagai identitas produk.'),
                 TextInput::make('bpom_number')
                     ->label('Nomor BPOM')
                     ->maxLength(100),

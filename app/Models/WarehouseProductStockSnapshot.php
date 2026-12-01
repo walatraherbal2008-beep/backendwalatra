@@ -13,6 +13,8 @@ class WarehouseProductStockSnapshot extends Model
     protected $fillable = [
         'warehouse_id',
         'product_id',
+        'product_variant_id',
+        'external_product_code',
         'reported_quantity',
         'available_quantity',
         'status',
@@ -34,6 +36,11 @@ class WarehouseProductStockSnapshot extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 
     public function product(): BelongsTo

@@ -3,6 +3,7 @@
 namespace App\Services\Catalog;
 
 use App\Models\CatalogReplacement;
+use App\Models\ExternalStockProduct;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -117,6 +118,9 @@ class ReplaceTestCatalog
                 foreach ($preview->products as $row) {
                     app(CatalogWriteLock::class)->assertExclusive();
                     $source = $sources->get($mapping[$row['codename']] ?: null);
+                    ExternalStockProduct::updateOrCreate(['code' => $row['codename']], [
+                        'name' => $row['realname'], 'is_listed' => true, 'data_present' => $row['data_present'], 'synced_at' => now(),
+                    ]);
                     $product = Product::create([
                         'name' => $row['realname'], 'status' => 'draft', 'bpom_number' => $source?->bpom_number,
                         'external_product_code' => $row['codename'], 'external_is_listed' => true,
@@ -131,6 +135,7 @@ class ReplaceTestCatalog
                         $variant = ProductVariant::create([
                             ...$oldVariant->only(['name', 'price', 'weight_grams', 'attributes', 'status']),
                             'product_id' => $product->id,
+                            'external_product_code' => $source->variants->count() === 1 ? $row['codename'] : null,
                         ]);
                         $this->transferMedia($oldVariant, $variant, $transferred);
                     }
@@ -143,6 +148,7 @@ class ReplaceTestCatalog
                         $listing = StoreProductListing::create([
                             ...$oldListing->only(['store_id', 'description', 'sort_order', 'published_at']),
                             'product_id' => $product->id,
+                            'external_product_code' => $source->variants->count() === 1 ? $row['codename'] : null,
                             'status' => $product->status === 'active' && $oldListing->store?->status === 'active'
                                 && $oldListing->status === 'active' ? 'active' : 'inactive',
                         ]);

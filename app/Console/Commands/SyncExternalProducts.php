@@ -13,7 +13,7 @@ class SyncExternalProducts extends Command
     public function handle(\App\Services\Catalog\SyncExternalProducts $sync): int
     {
         $result = $sync->sync();
-        $this->info("{$result['received']} produk diterima, {$result['created']} draft baru, {$result['missing']} tidak lagi terdaftar.");
+        $this->info("{$result['received']} kode diterima, {$result['created']} referensi baru, {$result['missing']} tidak lagi terdaftar.");
 
         return self::SUCCESS;
     }

@@ -2,37 +2,50 @@
 
 namespace App\Services\Warehouse;
 
+use App\Models\ExternalStockProduct;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Services\Catalog\CatalogWriteLock;
+use App\Services\Catalog\SyncExternalProducts;
 use Illuminate\Support\Facades\DB;
 
 class MapExistingStockProducts
 {
-    /** Exact existing local codes only; never create products or alter commercial data. */
+    /** Exact legacy codes and single-variant products only. Never guess a variant. */
     public function map(): array
     {
-        // Explicit stock preparation may read the directory without enabling strict checkout.
-        $rows = app(ExternalProductDirectoryClient::class)->products(requireEnabled: false);
+        app(SyncExternalProducts::class)->sync(requireEnabled: false);
 
-        return app(CatalogWriteLock::class)->run(fn () => DB::transaction(function () use ($rows): array {
+        return app(CatalogWriteLock::class)->run(fn () => DB::transaction(function (): array {
             $mapped = 0;
             $conflicts = [];
-            foreach ($rows as $row) {
-                $source = Product::where('product_code', $row['codename'])->whereNull('external_product_code')->lockForUpdate()->first();
-                if (! $source) {
+            foreach (Product::with('variants')->get() as $product) {
+                $code = $product->external_product_code ?: $product->product_code;
+                if (! ExternalStockProduct::where('code', $code)->where('is_listed', true)->exists()) {
                     continue;
                 }
-                if (Product::withTrashed()->where('external_product_code', $row['codename'])->exists()) {
-                    $conflicts[] = $row['codename'];
+                $variants = $product->variants()->withTrashed()->lockForUpdate()->get();
+                if ($variants->count() !== 1) {
+                    $conflicts[] = $code;
 
                     continue;
                 }
-                $source->update(['external_product_code' => $row['codename'], 'external_is_listed' => true,
-                    'external_data_present' => $row['data_present'], 'external_synced_at' => now()]);
+                $variant = $variants->sole();
+                if (filled($variant->external_product_code)) {
+                    continue;
+                }
+                if (ProductVariant::withTrashed()->where('external_product_code', $code)->exists()) {
+                    $conflicts[] = $code;
+
+                    continue;
+                }
+                $variant->update(['external_product_code' => $code]);
                 $mapped++;
             }
 
-            return ['mapped' => $mapped, 'unmapped' => Product::where('status', 'active')->whereNull('external_product_code')->count(), 'conflicts' => $conflicts];
+            return ['mapped' => $mapped, 'unmapped' => ProductVariant::where('status', 'active')
+                ->whereHas('product', fn ($query) => $query->where('status', 'active'))
+                ->whereNull('external_product_code')->count(), 'conflicts' => $conflicts];
         }));
     }
 }

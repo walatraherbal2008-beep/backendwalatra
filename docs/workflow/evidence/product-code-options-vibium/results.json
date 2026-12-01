@@ -1,0 +1,11 @@
+{
+  "tool": "Vibium CLI",
+  "api": "mocked",
+  "database": "temporary SQLite",
+  "passed": true,
+  "used_code_hidden_on_create": true,
+  "search_does_not_reoffer_used_code": true,
+  "unused_code_can_be_saved": true,
+  "all_used_message": true,
+  "edit_preserves_own_code_and_hides_other": true
+}

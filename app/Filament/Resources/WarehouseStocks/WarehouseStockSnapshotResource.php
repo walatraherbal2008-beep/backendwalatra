@@ -73,7 +73,8 @@ class WarehouseStockSnapshotResource extends Resource
     {
         abort_unless(self::canAccess(), 403);
 
-        return parent::getEloquentQuery()->with([
+        return parent::getEloquentQuery()->whereNotNull('product_variant_id')->with([
+            'variant:id,name,sku,external_product_code',
             'warehouse:id,code,realname',
             'product:id,product_code,name',
         ]);
@@ -88,7 +89,7 @@ class WarehouseStockSnapshotResource extends Resource
     {
         return $table
             ->poll('2s')
-            ->heading('Stok produk per gudang')
+            ->heading('Stok varian per gudang')
             ->description('Jumlah berasal dari pengecekan API terakhir. Stok dapat berubah setelah diperiksa dan belum berarti sudah direservasi.')
             ->defaultSort('last_attempted_at', 'desc')
             ->columns([
@@ -96,6 +97,9 @@ class WarehouseStockSnapshotResource extends Resource
                 TextColumn::make('warehouse.code')->label('Kode gudang')->searchable()->copyable(),
                 TextColumn::make('product.product_code')->label('Kode produk')->searchable()->copyable(),
                 TextColumn::make('product.name')->label('Produk')->searchable()->sortable()->wrap(),
+                TextColumn::make('variant.name')->label('Varian')->searchable(),
+                TextColumn::make('variant.sku')->label('SKU varian')->searchable(),
+                TextColumn::make('external_product_code')->label('Kode stok API')->searchable(),
                 TextColumn::make('reported_quantity')->label('Stok tercatat API')->numeric()->placeholder('Belum diperiksa')->sortable()
                     ->color(fn (?int $state): string => $state !== null && $state < 0 ? 'danger' : 'gray'),
                 TextColumn::make('available_quantity')->label('Stok dapat dibeli')->numeric()->placeholder('Belum diperiksa')->sortable(),
@@ -127,7 +131,7 @@ class WarehouseStockSnapshotResource extends Resource
 
                         $result = app(WarehouseProductStockSnapshotSync::class)->sync(
                             warehouseId: $record->warehouse_id,
-                            productId: $record->product_id,
+                            variantId: $record->product_variant_id,
                         );
                         $record->refresh();
 

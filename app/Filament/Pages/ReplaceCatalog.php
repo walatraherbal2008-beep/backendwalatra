@@ -53,7 +53,7 @@ class ReplaceCatalog extends Page
         try {
             $result = app(SyncExternalProducts::class)->sync();
             Notification::make()->success()->title('Sinkronisasi selesai')
-                ->body($result['created'].' produk baru sebagai draft; data dagang produk lama dipertahankan.')->send();
+                ->body($result['created'].' referensi kode stok baru; produk dan varian lokal tetap dikelola sendiri.')->send();
         } catch (WarehouseUnavailableException $exception) {
             Notification::make()->danger()->title('Sinkronisasi gagal')->body($exception->getMessage())->send();
         }

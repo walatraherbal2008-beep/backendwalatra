@@ -1,24 +1,25 @@
 # Katalog produk API Walatra
 
-Backend mengambil master dari `GET https://originalwalatraherbal.com/index.php?procs=produk.list`.
+Backend menyimpan referensi kode stok dari `GET https://originalwalatraherbal.com/index.php?procs=produk.list`.
 Respons harus memiliki `error` kosong/null dan daftar tidak kosong berisi `codename`, `realname`, dan boolean `data_present`. Respons rusak, daftar kosong, kode duplikat, atau kegagalan transport membatalkan sinkronisasi tanpa mengubah katalog.
 
 ## Aktivasi
 
-1. Jalankan `php artisan migrate` untuk menambahkan kode eksternal dan tabel preview penggantian.
+1. Jalankan `php artisan migrate` untuk menambahkan referensi lokal, kode stok varian, dan identitas varian pada snapshot.
 2. Aktifkan `PRODUCT_DIRECTORY_ENABLED=true` dan `WAREHOUSE_REMAINING_STOCK_ENABLED=true`. Pastikan direktori gudang sudah disinkronkan dan koordinat gudang tersedia. Aktifkan gratis ongkir (`FREE_SHIPPING_ENABLED=true`), sesuai batas alur checkout terdekat yang sudah ada.
 3. Gunakan cache bersama (database/Redis; file hanya untuk satu host) dan worker queue. Seluruh instance web dan worker harus memakai cache yang sama. Muat ulang konfigurasi dan worker sesuai prosedur deployment proyek.
-4. Buka **Superadmin → Produk → Katalog Walatra**. Untuk mengganti data pengujian, pilih **Ambil preview penggantian**, tinjau pasangan, lalu jalankan penggantian. Untuk pemeliharaan selanjutnya, gunakan **Sinkronisasi rutin**.
+4. Buka **Superadmin → Produk → Katalog Walatra**. Gunakan **Sinkronisasi rutin** untuk memperbarui referensi lokal. Buat produk dan varian secara manual; pilih **Kode stok API gudang** pada form varian. Penggantian data pengujian lama adalah operasi terpisah dengan preview dan konfirmasi eksplisit.
 
 Ketika integrasi katalog aktif, checkout selalu memakai `check_only` dan `nearest_available`, walaupun konfigurasi stok lama masih `unlimited` atau pilihan gudang `legacy`. Pembayaran manual/Midtrans tetap mengikuti konfigurasi pembayaran. Request stok tidak mereservasi barang.
 
-Belum dilakukan migrasi, perubahan `.env`, maupun reset pada database aplikasi oleh implementasi ini. Penggantian di browser test hanya memakai database sementara.
+Browser dan pengujian migrasi memakai database sementara. Migrasi hanya menyalin pemetaan lama yang tidak ambigu; tidak melakukan reset data aplikasi.
 
 ## Identitas dan sinkronisasi
 
-- `product_code` tetap kode lokal. `external_product_code` adalah `codename` API dan unik per produk, termasuk produk terhapus lunak.
-- Produk baru dari sinkronisasi rutin menjadi draft; admin melengkapi kategori, foto, harga, dan varian sebelum aktivasi.
-- Sinkronisasi berikutnya memperbarui metadata provider, tidak menimpa nama lokal, harga, foto, kategori, atau varian. Produk yang tidak lagi muncul ditandai `external_is_listed=false`; checkout/cek stoknya ditolak.
+- `product_code` dan SKU varian tetap identitas lokal. `product_variants.external_product_code` adalah `codename` API, unik per varian termasuk arsip, dan mengacu ke `external_stock_products.code`.
+- Sinkronisasi rutin hanya memperbarui referensi `external_stock_products`. Tidak membuat produk/varian atau menimpa data dagang. Referensi tersimpan dapat digunakan tanpa membaca API saat form dibuka.
+- Kode yang tidak muncul dalam respons valid ditandai `is_listed=false`; checkout/cek stok ditolak 422. Respons invalid tidak mengubah referensi valid terakhir.
+- Kode produk lama otomatis dipindahkan hanya untuk produk dengan tepat satu varian termasuk arsip. Banyak varian memerlukan pemetaan manual. Kolom eksternal pada products menjadi jejak lama, tidak dipakai sebagai fallback.
 - `data_present` disimpan sebagai metadata, bukan indikator stok atau bukti bahwa barang tersedia pada semua gudang.
 - Scheduler menjalankan `products:sync-external` setiap jam. Perintah yang sama tersedia untuk sinkronisasi manual. Tidak ada reset otomatis pada scheduler.
 
@@ -36,7 +37,7 @@ Mutasi HTTP dan job terkait memakai lease cache bersama; request normal dapat be
 
 ## Stok dan checkout
 
-Snapshot monitoring mencakup seluruh pasangan gudang aktif/terdaftar dan produk aktif yang terhubung serta masih terdaftar di provider. Queue mengerjakan maksimal 10 pasangan per job, memperbarui progres, lalu melanjutkan batch berikutnya agar tidak melampaui timeout worker. Scheduler `warehouses:sync-stock` memasukkan proses ke queue bila queue asinkron tersedia; dengan driver `sync`, perintah CLI memeriksa langsung.
+Snapshot monitoring mencakup seluruh pasangan gudang aktif/terdaftar dan varian aktif pada produk aktif yang terhubung serta masih terdaftar di provider. Queue mengerjakan maksimal 10 pasangan per job, memperbarui progres, lalu melanjutkan batch berikutnya agar tidak melampaui timeout worker. Scheduler `warehouses:sync-stock` memasukkan proses ke queue bila queue asinkron tersedia; dengan driver `sync`, perintah CLI memeriksa langsung.
 
 Checkout memeriksa seluruh gudang aktif/terdaftar yang koordinatnya valid, mulai dari jarak terdekat ke alamat customer. Penetapan gudang manual per varian tidak membatasi kandidat alur baru. Satu gudang harus memenuhi seluruh item; satu pesanan tidak dipecah. Varian dan komponen bundle digabung berdasarkan kode eksternal induknya; satu unit varian dihitung satu unit stok.
 
@@ -49,18 +50,22 @@ produk=<external_product_code, misalnya QNC>
 
 Nilai `data.jumlah` disimpan sebagai `reported_quantity`; `available_quantity` minimum nol. Preview dan pembuatan order memeriksa stok langsung, bukan mengandalkan snapshot monitoring. Perubahan pemetaan kode/gudang/kebutuhan menginvalidasi token preview. Idempotent retry order yang sudah berhasil tetap mengembalikan order semula.
 
-Endpoint `POST /api/v1/warehouses/{code}/stock` tetap menerima kode lokal:
+Endpoint `POST /api/v1/warehouses/{code}/stock` menerima ID varian lokal:
 
 ```json
-{"product_code":"PRD-WAL-XXXXXXXX","quantity":2}
+{"variant_id":123,"quantity":2}
 ```
 
-Respons mempertahankan `product_code` dan menambahkan `external_product_code`. Item `stock_check` pada checkout/order juga memuat kedua kode. Produk belum dipetakan atau tidak terdaftar menghasilkan 422; tidak ada gudang cukup stok menghasilkan 409; provider tidak tersedia atau batas keseluruhan pemeriksaan 15 detik habis menghasilkan 503.
+Request lama dengan `product_code` tetap diterima bila produk memiliki tepat satu varian aktif. Jika ada beberapa varian, kirim `variant_id`; backend mengembalikan 422 daripada memilih varian secara acak. Jika kedua identitas dikirim, varian harus milik produk tersebut.
+
+Respons memuat `product_code`, `variant_id`, `sku`, dan `external_product_code`. Item `stock_check` pada checkout/order memuat kode lokal dan eksternal. Checkout mengagregasi varian biasa dan komponen bundle berdasarkan kode stok masing-masing varian. Perubahan kode membatalkan token checkout dan cache stok varian; hasil request stok lama yang masih berjalan tidak boleh menimpa hasil pemetaan baru.
+
+Varian belum dipetakan atau kode tidak terdaftar menghasilkan 422; tidak ada gudang cukup stok menghasilkan 409; provider tidak tersedia atau batas keseluruhan pemeriksaan 15 detik habis menghasilkan 503.
 
 ## Verifikasi
 
 ```bash
-php artisan test --compact
+PRODUCT_DIRECTORY_ENABLED=false php artisan test --compact
 vendor/bin/pint --test --dirty
 python3 tests/browser/catalog-sync.py
 php tests/Integration/run-concurrency.php
@@ -86,11 +91,11 @@ php artisan products:map-stock-codes
 php artisan warehouses:sync-stock
 ```
 
-Alternatif panel: **Superadmin → Stok Gudang → Hubungkan kode produk → Sinkronisasi stok**. Mapper hanya menggunakan pasangan `product_code` yang identik dengan `codename` API dan melaporkan kode tak cocok/konflik. Operasi persiapan stok dapat membaca daftar produk walaupun `PRODUCT_DIRECTORY_ENABLED=false`; flag itu tidak diubah sehingga kebijakan checkout tidak ikut berubah. Kode yang sudah dipakai produk lain, termasuk arsip, tidak direbut. API rusak membatalkan pemetaan.
+Alternatif panel: **Superadmin → Stok Gudang → Hubungkan kode varian → Sinkronisasi stok**. Mapper hanya menggunakan kode produk lama atau `product_code` yang identik dengan `codename` API, dan hanya bila produk memiliki tepat satu varian dan melaporkan kode tak cocok/konflik. Operasi persiapan stok dapat membaca daftar produk walaupun `PRODUCT_DIRECTORY_ENABLED=false`; flag itu tidak diubah sehingga kebijakan checkout tidak ikut berubah. Kode yang sudah dipakai varian lain, termasuk arsip, tidak direbut. API rusak membatalkan pemetaan.
 
-Panel memvalidasi API stok aktif, gudang aktif, produk terhubung, dan driver queue asinkron sebelum membuat run. Run `queued` tanpa progres 5 menit atau `running` tanpa progres 2 menit ditandai gagal sehingga bisa dicoba ulang. Batch lama yang run-nya sudah gagal diabaikan. Tombol awal memakai mutex dan batch mengklaim status/offset secara atomik.
+Panel memvalidasi API stok aktif, gudang aktif, varian terhubung, dan driver queue asinkron sebelum membuat run. Run `queued` tanpa progres 5 menit atau `running` tanpa progres 2 menit ditandai gagal sehingga bisa dicoba ulang. Batch lama yang run-nya sudah gagal diabaikan. Tombol awal memakai mutex dan batch mengklaim status/offset secara atomik.
 
-Widget serta tabel memuat ulang setiap 2 detik. Status `partial` berarti sebagian pasangan gagal; `failed` digunakan bila seluruh pemeriksaan gagal. Nol kandidat tidak lagi ditampilkan sebagai selesai sukses. Produk belum dipetakan dilaporkan pada widget dan dilewati; pemetaan manual diperlukan untuk kode yang tidak tersedia di provider.
+Widget serta tabel memuat ulang setiap 2 detik. Status `partial` berarti sebagian pasangan gagal; `failed` digunakan bila seluruh pemeriksaan gagal. Nol kandidat tidak lagi ditampilkan sebagai selesai sukses. Varian belum dipetakan dilaporkan pada widget dan dilewati; pemetaan manual diperlukan untuk kode yang tidak tersedia di provider.
 
 Tes worker nyata dengan Vibium:
 

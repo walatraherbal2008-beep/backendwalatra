@@ -6,6 +6,7 @@ use App\Exceptions\WarehouseUnavailableException;
 use App\Filament\Resources\WarehouseStocks\Pages\ListWarehouseStockSnapshots;
 use App\Filament\Resources\WarehouseStocks\Widgets\WarehouseStockSyncStatus;
 use App\Jobs\SyncWarehouseStockSnapshots;
+use App\Models\ExternalStockProduct;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -40,7 +41,8 @@ class StockSyncRecoveryTest extends TestCase
 
     private function ready(): void
     {
-        Product::factory()->create(['external_product_code' => 'QNC']);
+        ExternalStockProduct::create(['code' => 'QNC', 'name' => 'QNC', 'is_listed' => true]);
+        ProductVariant::factory()->create(['external_product_code' => 'QNC']);
         Warehouse::create(['code' => 'A', 'realname' => 'A', 'codename' => 'A', 'initial' => 'A', 'area_group' => 'pulaujawa', 'synced_at' => now()]);
     }
 
@@ -53,7 +55,8 @@ class StockSyncRecoveryTest extends TestCase
         $this->assertSame(1, $mapper->map()['mapped']);
         $this->assertSame(0, $mapper->map()['mapped']);
         $this->assertDatabaseCount('products', 1);
-        $this->assertSame('QNC', $product->fresh()->external_product_code);
+        $this->assertSame('QNC', $variant->fresh()->external_product_code);
+        $this->assertNull($product->fresh()->external_product_code);
         $this->assertSame('Nama toko dipertahankan', $product->fresh()->name);
         $this->assertSame('199000.00', $variant->fresh()->price);
         $this->assertFalse(config('services.product_directory.enabled'));
@@ -62,7 +65,9 @@ class StockSyncRecoveryTest extends TestCase
     public function test_mapping_never_steals_a_code_from_another_product(): void
     {
         $source = Product::factory()->create(['product_code' => 'QNC']);
-        Product::factory()->create(['external_product_code' => 'QNC']);
+        ProductVariant::factory()->create(['product_id' => $source->id]);
+        ExternalStockProduct::create(['code' => 'QNC', 'name' => 'QNC', 'is_listed' => true]);
+        ProductVariant::factory()->create(['external_product_code' => 'QNC']);
         Http::fake(['*' => Http::response(['error' => '', 'data' => [['codename' => 'QNC', 'realname' => 'QNC', 'data_present' => true]]])]);
         $result = app(MapExistingStockProducts::class)->map();
         $this->assertSame(['QNC'], $result['conflicts']);
@@ -72,6 +77,7 @@ class StockSyncRecoveryTest extends TestCase
     public function test_mapping_invalid_provider_response_does_not_change_products(): void
     {
         $source = Product::factory()->create(['product_code' => 'QNC']);
+        ProductVariant::factory()->create(['product_id' => $source->id]);
         Http::fake(['*' => Http::response(['error' => 'failed', 'data' => []])]);
         $this->expectException(WarehouseUnavailableException::class);
         try {

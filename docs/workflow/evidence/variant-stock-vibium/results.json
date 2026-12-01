@@ -1,0 +1,14 @@
+{
+  "tool": "Vibium CLI",
+  "api": "mocked",
+  "database": "temporary SQLite",
+  "passed": true,
+  "manual_product_created_without_stock_mapping": true,
+  "used_code_hidden_on_variant_create": true,
+  "search_does_not_reoffer_used_code": true,
+  "variant_id": 2,
+  "variant_mapping_saved": true,
+  "all_codes_used_message": true,
+  "edit_retains_own_code": true,
+  "mobile_no_overflow": true
+}

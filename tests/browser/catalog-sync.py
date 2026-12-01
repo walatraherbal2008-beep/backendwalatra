@@ -28,7 +28,8 @@ Illuminate\Support\Facades\Artisan::call('migrate:fresh', ['--force' => true]);
 Spatie\Permission\Models\Role::findOrCreate('super_admin', 'web');
 $user = App\Models\User::factory()->create(['name' => 'Catalog Test Admin', 'email' => 'catalog-browser@example.test', 'password' => Illuminate\Support\Facades\Hash::make('Browser-test-2026'), 'status' => 'active']);
 $user->assignRole('super_admin');
-App\Models\Product::factory()->create(['name' => 'Produk QNC lama', 'product_code' => 'QNC']);
+$product = App\Models\Product::factory()->create(['name' => 'Produk QNC lama', 'product_code' => 'QNC']);
+App\Models\ProductVariant::factory()->create(['product_id' => $product->id, 'name' => 'Varian lama']);
 echo 'Isolated browser database ready.'.PHP_EOL;
 '''
 

@@ -109,12 +109,12 @@ class CheckoutReview
     {
         return $items->flatMap(function (CartItem $item) {
             if (! $item->isBundle()) {
-                return [['product_code' => $item->variant->product->product_code, 'external_product_code' => $item->variant->product->stockCode(), 'quantity' => $item->quantity]];
+                return [['product_code' => $item->variant->product->product_code, 'external_product_code' => $item->variant->stockCode(), 'quantity' => $item->quantity]];
             }
 
             return $item->bundleListing->bundle->items->map(fn ($component): array => [
                 'product_code' => $component->variant->product->product_code,
-                'external_product_code' => $component->variant->product->stockCode(),
+                'external_product_code' => $component->variant->stockCode(),
                 'quantity' => $component->quantity * $item->quantity,
             ]);
         })->groupBy('external_product_code')->map(function ($rows, string $code): array {
@@ -123,7 +123,7 @@ class CheckoutReview
             }
 
             return ['product_code' => $rows->first()['product_code'], 'external_product_code' => $code, 'quantity' => (int) $rows->sum('quantity')];
-        })->sortBy('product_code', SORT_STRING)->values()->all();
+        })->sortBy('external_product_code', SORT_STRING)->values()->all();
     }
 
     private function weightGrams(Collection $items): int

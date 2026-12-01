@@ -103,7 +103,7 @@ class CheckoutPricing
                 ...(CheckoutStock::checkOnly() && $item->isBundle() ? ['bundle_components' => $item->bundleListing->bundle->items
                     ->sortBy('product_variant_id')->map(fn ($component): array => [
                         'variant_id' => $component->product_variant_id,
-                        'product_code' => $component->variant->product->stockCode(),
+                        'product_code' => $component->variant->stockCode(),
                         'quantity' => $component->quantity,
                     ])->values()->all()] : []),
             ])->values()->all(),

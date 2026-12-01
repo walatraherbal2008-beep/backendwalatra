@@ -26,19 +26,19 @@ class ListWarehouseStockSnapshots extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('mapStockCodes')->label('Hubungkan kode produk')->icon(Heroicon::OutlinedLink)
-                ->requiresConfirmation()->modalDescription('Hubungkan kode lokal yang identik dengan kode API gudang. Produk, harga, foto, dan transaksi tidak dihapus atau diubah.')
+            Action::make('mapStockCodes')->label('Hubungkan kode varian')->icon(Heroicon::OutlinedLink)
+                ->requiresConfirmation()->modalDescription('Hubungkan kode lama yang identik hanya untuk produk dengan satu varian. Produk dengan beberapa varian perlu dipetakan manual. Produk, harga, foto, dan transaksi tidak dihapus atau diubah.')
                 ->authorize(fn (): bool => WarehouseStockSnapshotResource::canAccess())
                 ->action(function (): void {
                     abort_unless(WarehouseStockSnapshotResource::canAccess(), 403);
                     try {
                         $result = app(MapExistingStockProducts::class)->map();
-                        Notification::make()->title('Pemetaan kode produk selesai')
-                            ->body("{$result['mapped']} produk dihubungkan; {$result['unmapped']} produk aktif masih perlu dipetakan manual.")
+                        Notification::make()->title('Pemetaan kode varian selesai')
+                            ->body("{$result['mapped']} varian dihubungkan; {$result['unmapped']} varian aktif masih perlu dipetakan manual.")
                             ->success()->send();
                         $this->dispatch('stock-sync-updated');
                     } catch (WarehouseUnavailableException $exception) {
-                        Notification::make()->title('Pemetaan kode produk gagal')->body($exception->getMessage())->danger()->send();
+                        Notification::make()->title('Pemetaan kode varian gagal')->body($exception->getMessage())->danger()->send();
                     }
                 }),
             Action::make('syncStock')->label('Sinkronisasi stok')->icon(Heroicon::OutlinedArrowPath)->color('primary')
