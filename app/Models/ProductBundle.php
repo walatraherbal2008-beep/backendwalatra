@@ -66,7 +66,7 @@ class ProductBundle extends Model
 
     public function items(): HasMany
     {
-        return $this->hasMany(ProductBundleItem::class);
+        return $this->hasMany(ProductBundleItem::class)->orderBy('product_bundle_items.id');
     }
 
     public function storeListings(): HasMany

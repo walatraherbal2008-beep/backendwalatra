@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 class CatalogImageFallbackTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\ReadyCatalogFixtures;
 
     public function test_product_listing_without_images_falls_back_to_master_product_image(): void
     {
@@ -110,22 +110,21 @@ class CatalogImageFallbackTest extends TestCase
             ->assertJsonPath('data.stores.0.images.0.url', $masterMedia->getUrl());
     }
 
-    public function test_images_stay_null_when_neither_listing_nor_master_has_media(): void
+    public function test_product_without_any_image_is_hidden_from_catalog(): void
     {
         $product = $this->activeProduct('Produk Tanpa Gambar');
         $this->activeListingFor($product);
 
         $this->getJson('/api/v1/catalog?q=Produk Tanpa Gambar')
             ->assertOk()
-            ->assertJsonPath('data.0.image_url', null)
-            ->assertJsonPath('data.0.image.url', null)
-            ->assertJsonPath('data.0.image.thumb', null);
+            ->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/catalog/products/'.$product->slug)->assertNotFound();
     }
 
     private function activeProduct(string $name): Product
     {
         $product = Product::factory()->create(['name' => $name, 'status' => 'active']);
-        ProductVariant::factory()->create(['product_id' => $product->id, 'status' => 'active']);
+        ProductVariant::factory()->catalogReady(withImage: false)->create(['product_id' => $product->id, 'status' => 'active']);
 
         return $product;
     }

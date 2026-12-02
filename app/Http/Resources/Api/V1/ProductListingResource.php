@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Services\Catalog\CatalogAvailability;
 use App\Support\ListingImageConversions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -40,6 +41,7 @@ class ProductListingResource extends JsonResource
                     ['id' => $media->id, 'name' => $media->name, 'order' => $media->order_column],
                     ListingImageConversions::urls($media),
                 ))->values(),
+            'availability' => app(CatalogAvailability::class)->product($this->product),
             'variants' => $this->product->variants->map(fn ($variant): array => [
                 'id' => $variant->id,
                 'name' => $variant->name,
@@ -48,6 +50,7 @@ class ProductListingResource extends JsonResource
                 'price' => $variant->price,
                 'weight_grams' => $variant->weight_grams,
                 'attributes' => $variant->attributes,
+                'availability' => app(CatalogAvailability::class)->variant($variant),
             ])->values(),
             'published_at' => $this->published_at,
         ];

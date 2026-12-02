@@ -64,6 +64,24 @@
         "docs/workflow/evidence/variant-stock-vibium"
       ],
       "timeout_seconds": 180
+    },
+    {
+      "name": "catalog-http",
+      "argv": [
+        "python3",
+        "tests/Integration/catalog-availability-http.py",
+        "--output",
+        "docs/workflow/evidence/catalog-availability-http"
+      ],
+      "timeout_seconds": 120
+    },
+    {
+      "name": "catalog-postgres",
+      "argv": [
+        "php",
+        "tests/Integration/run-catalog-postgres.php"
+      ],
+      "timeout_seconds": 180
     }
   ],
   "tasks": [
@@ -181,6 +199,24 @@
       ],
       "evidence": [
         "docs/workflow/evidence/WAL-007.md"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "WAL-008",
+      "title": "Kelayakan katalog dan ketersediaan stok varian",
+      "status": "done",
+      "depends_on": [
+        "WAL-007"
+      ],
+      "acceptance": [
+        "Katalog hanya menampilkan etalase, produk, kategori, gambar dan varian dengan pemetaan valid",
+        "Status available/out_of_stock/unknown berasal snapshot segar tanpa HTTP provider saat membaca katalog",
+        "Bundle memerlukan stok seluruh komponen dalam satu gudang; kategori menghitung produk layak yang sama",
+        "Field lama dipertahankan; tes regresi, query budget dan bukti HTTP dicatat"
+      ],
+      "evidence": [
+        "docs/workflow/evidence/WAL-008.md"
       ],
       "blocker": ""
     }

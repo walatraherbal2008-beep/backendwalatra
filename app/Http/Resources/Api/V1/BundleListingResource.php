@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Services\Catalog\CatalogAvailability;
 use App\Support\ListingImageConversions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -11,6 +12,7 @@ class BundleListingResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'availability' => app(CatalogAvailability::class)->bundle($this->bundle),
             'listing_id' => $this->id,
             'bundle' => [
                 'id' => $this->bundle->id,

@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 class CatalogQueryPerformanceTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\ReadyCatalogFixtures;
 
     public function test_product_search_is_consistent_with_unified_catalog(): void
     {
@@ -24,7 +24,7 @@ class CatalogQueryPerformanceTest extends TestCase
         $category = Category::factory()->create(['name' => 'Pencernaan X', 'slug' => 'pencernaan-x-test', 'status' => 'active']);
         $product = Product::factory()->create(['name' => 'Herbal Lambung 100ml', 'status' => 'active']);
         $product->categories()->attach($category);
-        ProductVariant::factory()->create(['product_id' => $product->id, 'name' => 'Kemasan 100ml', 'status' => 'active']);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'name' => 'Kemasan 100ml', 'status' => 'active']);
         StoreProductListing::factory()->create([
             'store_id' => $store->id,
             'product_id' => $product->id,
@@ -53,7 +53,7 @@ class CatalogQueryPerformanceTest extends TestCase
         $category = Category::factory()->create(['slug' => 'count-test', 'status' => 'active']);
         $emptyProduct = Product::factory()->create(['status' => 'active']);
         $emptyProduct->categories()->attach($category);
-        ProductVariant::factory()->create(['product_id' => $emptyProduct->id, 'status' => 'inactive']);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $emptyProduct->id, 'status' => 'inactive']);
         StoreProductListing::factory()->create(['product_id' => $emptyProduct->id, 'status' => 'draft']);
 
         $this->getJson('/api/v1/catalog/categories/count-test')
@@ -67,7 +67,7 @@ class CatalogQueryPerformanceTest extends TestCase
 
         for ($i = 1; $i <= 5; $i++) {
             $product = Product::factory()->create(['name' => "Produk Budget {$i}", 'status' => 'active']);
-            $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'status' => 'active']);
+            $variant = ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'status' => 'active']);
             StoreProductListing::factory()->create(['store_id' => $store->id, 'product_id' => $product->id, 'status' => 'active']);
 
             if ($i === 1) {

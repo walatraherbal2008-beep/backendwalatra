@@ -27,7 +27,7 @@ use Tests\TestCase;
 
 class ManualOrderTest extends TestCase
 {
-    use RefreshDatabase, WithCheckoutToken, WithCheckoutWarehouse;
+    use RefreshDatabase, \Tests\Concerns\ReadyCatalogFixtures, WithCheckoutToken, WithCheckoutWarehouse;
 
     protected function setUp(): void
     {
@@ -58,7 +58,7 @@ class ManualOrderTest extends TestCase
     private function addProduct(?string $storeCode = null): StoreProductListing
     {
         $product = Product::factory()->create();
-        $variant = ProductVariant::factory()->withWarehouse()->create(['product_id' => $product->id, 'price' => 15000]);
+        $variant = ProductVariant::factory()->catalogReady()->withWarehouse()->create(['product_id' => $product->id, 'price' => 15000]);
         $listing = StoreProductListing::factory()->create(['product_id' => $product->id]);
         if ($storeCode !== null) {
             $listing->store->forceFill(['code' => $storeCode])->save();

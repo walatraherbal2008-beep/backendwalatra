@@ -14,13 +14,13 @@ use Tests\TestCase;
 
 class CatalogTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\ReadyCatalogFixtures;
 
     public function test_unified_catalog_returns_product_and_bundle(): void
     {
         $store = Store::factory()->create(['status' => 'active']);
         $product = Product::factory()->create(['status' => 'active']);
-        $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'status' => 'active']);
+        $variant = ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'status' => 'active']);
         StoreProductListing::factory()->create(['store_id' => $store->id, 'product_id' => $product->id, 'status' => 'active']);
         $bundle = ProductBundle::factory()->create(['status' => 'active']);
         ProductBundleItem::factory()->create(['product_bundle_id' => $bundle->id, 'product_variant_id' => $variant->id]);
@@ -37,7 +37,7 @@ class CatalogTest extends TestCase
     {
         $store = Store::factory()->create(['status' => 'active']);
         $product = Product::factory()->create(['status' => 'active']);
-        $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'status' => 'active']);
+        $variant = ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'status' => 'active']);
         StoreProductListing::factory()->create(['store_id' => $store->id, 'product_id' => $product->id, 'status' => 'active']);
         $bundle = ProductBundle::factory()->create(['status' => 'active']);
         ProductBundleItem::factory()->create(['product_bundle_id' => $bundle->id, 'product_variant_id' => $variant->id]);

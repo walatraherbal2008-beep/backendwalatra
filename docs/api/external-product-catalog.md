@@ -104,3 +104,37 @@ python3 tests/browser/stock-sync-vibium.py --output docs/workflow/evidence/stock
 ```
 
 Tes memakai database queue SQLite, worker PHP terpisah, 12 gudang, dan respons API mock. Dua batch harus selesai dan hasil muncul melalui polling tanpa reload browser. Database aplikasi tidak digunakan oleh tes.
+
+## Kelayakan dan ketersediaan katalog (WAL-008)
+
+Endpoint `/catalog`, `/catalog/products`, `/catalog/products/{slug}`, `/catalog/bundles`, dan `/catalog/bundles/{slug}` menambahkan `availability`. Produk detail/list juga mengirim field tersebut di `variants[]`; komponen bundle menyertakannya pada `variant`. Semua path memakai awalan `/api/v1`.
+
+```json
+{
+  "availability": {
+    "status": "available",
+    "label": "Tersedia",
+    "can_purchase": true,
+    "checked_at": "2026-12-02T15:00:00+07:00",
+    "source": "warehouse_snapshot",
+    "scope": "eligible_warehouses",
+    "requires_checkout_check": true
+  }
+}
+```
+
+| status | label | can_purchase | Perilaku frontend yang disarankan |
+|---|---|---|---|
+| `available` | Tersedia | true | Izinkan memilih varian lalu validasi checkout |
+| `out_of_stock` | Habis | false | Tetap tampilkan; nonaktifkan pembelian |
+| `unknown` | Perlu cek stok | false | Periksa stok langsung sebelum pembelian |
+
+`checked_at` dapat null jika belum ada observasi; bila observasi lama masih tersimpan, timestamp dapat menunjukkan waktu lama tersebut. Default usia maksimum snapshot adalah 7200 detik; konfigurasi `CATALOG_STOCK_SNAPSHOT_MAX_AGE_SECONDS` mengaturnya. Kegagalan, snapshot kedaluwarsa, tanggal masa depan, kode berbeda atau tidak ada data tidak dianggap stok nol. API katalog tidak memanggil provider saat dibaca.
+
+Status varian berlaku untuk minimal satu unit pada gudang aktif/terdaftar dengan koordinat valid. Produk tersedia bila setidaknya satu varian tersedia. Bundle memerlukan kuantitas seluruh komponen dalam satu gudang; stok di gudang berbeda tidak digabung. Alamat pembeli dan jumlah yang diminta tetap diperiksa saat preview dan order. `can_purchase` adalah petunjuk dari snapshot, bukan reservasi atau jaminan transaksi.
+
+Etalase tampil jika toko dan produk aktif/layak, kategori aktif, gambar etalase atau gambar master tersedia, serta ada varian aktif berharga positif dengan pemetaan API valid. Kode yang sudah tidak terdaftar dan varian tanpa kode tidak ikut ditampilkan atau menentukan harga katalog. Produk yang tidak memiliki etalase layak menghasilkan 404 pada detail. Bundle mengikuti kelayakan seluruh komponen serta gambar etalase atau fallback master komponen pertama.
+
+Perubahan ini mempertahankan field lama tetapi **memperketat visibilitas**. Produk lama/hasil seeder yang belum punya gambar atau pemetaan tidak otomatis dihapus: datanya tetap ada di admin, namun ditahan dari katalog publik. `product_count` kategori mengikuti kelayakan yang sama dan tetap menghitung produk habis/unknown. API kategori tidak berubah bentuk. Pembacaan katalog tidak mengubah data admin, pesanan atau pembayaran.
+
+Waktu `checked_at` untuk status available berasal dari observasi segar pada gudang yang memenuhi kebutuhan; observasi kedaluwarsa dari gudang lain tidak membuat timestamp tersebut tampak lama. Untuk unknown, timestamp yang ada hanya riwayat observasi terakhir dan bukan bukti stok saat ini.

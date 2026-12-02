@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Services\Catalog\CatalogAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,6 +24,7 @@ class BundleItemsResource extends JsonResource
                 'image_url' => $this->variant->getFirstMediaUrl('image') ?: null,
                 'price' => $this->variant->price,
                 'weight_grams' => $this->variant->weight_grams,
+                'availability' => $this->when($request->is('api/v1/catalog*'), fn () => app(CatalogAvailability::class)->variant($this->variant)),
             ] : null,
             'quantity' => $this->quantity,
         ];

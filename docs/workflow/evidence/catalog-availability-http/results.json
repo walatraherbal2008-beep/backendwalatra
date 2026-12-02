@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "endpoints": 7,
+  "states": [
+    "available",
+    "out_of_stock",
+    "unknown"
+  ],
+  "unmapped_hidden": true,
+  "category_count_consistent": true,
+  "image_http_ok": true,
+  "warehouse_http_calls": 0,
+  "database": "temporary isolated SQLite"
+}

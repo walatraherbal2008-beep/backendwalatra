@@ -39,7 +39,7 @@ class VariantImageTest extends TestCase
 
     private function product(): array
     {
-        $variant = ProductVariant::factory()->withWarehouse()->create(['price' => 25000]);
+        $variant = ProductVariant::factory()->catalogReady(withImage: false)->withWarehouse()->create(['price' => 25000]);
         $listing = StoreProductListing::factory()->create(['product_id' => $variant->product_id]);
         $this->postJson('/api/v1/cart/items', [
             'listing_id' => $listing->id, 'variant_id' => $variant->id, 'quantity' => 1,

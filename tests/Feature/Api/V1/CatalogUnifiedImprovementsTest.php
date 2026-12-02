@@ -16,17 +16,17 @@ use Tests\TestCase;
 
 class CatalogUnifiedImprovementsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\ReadyCatalogFixtures;
 
     public function test_unified_catalog_supports_relevance_sort_with_exact_match_first(): void
     {
         $store = Store::factory()->create(['status' => 'active']);
         $exact = Product::factory()->create(['name' => 'Madu Lambung', 'status' => 'active']);
-        ProductVariant::factory()->create(['product_id' => $exact->id, 'status' => 'active']);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $exact->id, 'status' => 'active']);
         StoreProductListing::factory()->create(['store_id' => $store->id, 'product_id' => $exact->id, 'status' => 'active']);
 
         $other = Product::factory()->create(['name' => 'Teh Herbal Madu Lambung Campur', 'status' => 'active']);
-        ProductVariant::factory()->create(['product_id' => $other->id, 'status' => 'active']);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $other->id, 'status' => 'active']);
         StoreProductListing::factory()->create(['store_id' => $store->id, 'product_id' => $other->id, 'status' => 'active']);
 
         $this->getJson('/api/v1/catalog?q=Madu%20Lambung&sort=relevance')
@@ -39,7 +39,7 @@ class CatalogUnifiedImprovementsTest extends TestCase
     {
         $store = Store::factory()->create(['status' => 'active']);
         $product = Product::factory()->create(['name' => 'Propolis Unik Sekali', 'status' => 'active']);
-        ProductVariant::factory()->create(['product_id' => $product->id, 'status' => 'active']);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'status' => 'active']);
         StoreProductListing::factory()->create(['store_id' => $store->id, 'product_id' => $product->id, 'status' => 'active']);
 
         $this->getJson('/api/v1/catalog?q=Unik%20Sekali')
@@ -51,7 +51,7 @@ class CatalogUnifiedImprovementsTest extends TestCase
     {
         $store = Store::factory()->create(['status' => 'active']);
         $product = Product::factory()->create(['name' => 'Produk SKU Test', 'status' => 'active']);
-        ProductVariant::factory()->create([
+        ProductVariant::factory()->catalogReady()->create([
             'product_id' => $product->id,
             'sku' => 'SKU-UNIK-12345',
             'status' => 'active',
@@ -76,7 +76,7 @@ class CatalogUnifiedImprovementsTest extends TestCase
     {
         $store = Store::factory()->create(['status' => 'active']);
         $product = Product::factory()->create(['name' => 'Jahe Merah Premium', 'status' => 'active']);
-        $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'status' => 'active']);
+        $variant = ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'status' => 'active']);
         $bundle = ProductBundle::factory()->create(['name' => 'Paket Sehat Keluarga', 'status' => 'active']);
         ProductBundleItem::factory()->create(['product_bundle_id' => $bundle->id, 'product_variant_id' => $variant->id]);
         StoreBundleListing::factory()->create(['store_id' => $store->id, 'product_bundle_id' => $bundle->id, 'status' => 'active']);
@@ -90,7 +90,7 @@ class CatalogUnifiedImprovementsTest extends TestCase
     {
         $store = Store::factory()->create(['status' => 'active']);
         $product = Product::factory()->create(['name' => 'Madu Asli Sumbawa', 'status' => 'active']);
-        ProductVariant::factory()->create(['product_id' => $product->id, 'status' => 'active']);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'status' => 'active']);
         StoreProductListing::factory()->create([
             'store_id' => $store->id,
             'product_id' => $product->id,
@@ -109,7 +109,7 @@ class CatalogUnifiedImprovementsTest extends TestCase
         $category = Category::factory()->create(['name' => 'Pencernaan', 'slug' => 'pencernaan-test', 'status' => 'active']);
         $product = Product::factory()->create(['name' => 'Herbal Lambung X', 'status' => 'active']);
         $product->categories()->attach($category);
-        ProductVariant::factory()->create([
+        ProductVariant::factory()->catalogReady()->create([
             'product_id' => $product->id,
             'name' => 'Kemasan 100ml',
             'status' => 'active',
@@ -129,7 +129,7 @@ class CatalogUnifiedImprovementsTest extends TestCase
     {
         $store = Store::factory()->create(['status' => 'active']);
         $product = Product::factory()->create(['name' => 'Madu Hutan Kalimantan', 'status' => 'active']);
-        ProductVariant::factory()->create(['product_id' => $product->id, 'status' => 'active']);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'status' => 'active']);
         StoreProductListing::factory()->create(['store_id' => $store->id, 'product_id' => $product->id, 'status' => 'active']);
 
         $this->getJson('/api/v1/catalog?q=Hutan%20Kalimantan')
@@ -143,7 +143,7 @@ class CatalogUnifiedImprovementsTest extends TestCase
 
         foreach (['Produk A1', 'Produk A2', 'Produk A3'] as $name) {
             $product = Product::factory()->create(['name' => $name, 'status' => 'active']);
-            ProductVariant::factory()->create(['product_id' => $product->id, 'status' => 'active']);
+            ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'status' => 'active']);
             StoreProductListing::factory()->create(['store_id' => $store->id, 'product_id' => $product->id, 'status' => 'active']);
         }
 
@@ -160,7 +160,7 @@ class CatalogUnifiedImprovementsTest extends TestCase
 
         for ($i = 1; $i <= 10; $i++) {
             $product = Product::factory()->create(['name' => "Produk NPlus {$i}", 'status' => 'active']);
-            ProductVariant::factory()->create(['product_id' => $product->id, 'status' => 'active']);
+            ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'status' => 'active']);
             StoreProductListing::factory()->create(['store_id' => $store->id, 'product_id' => $product->id, 'status' => 'active']);
         }
 

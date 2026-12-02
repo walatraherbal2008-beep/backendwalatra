@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 class CatalogBundleTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\ReadyCatalogFixtures;
 
     public function test_catalog_bundle_list_returns_active_bundle_listing_with_items(): void
     {
@@ -77,7 +77,7 @@ class CatalogBundleTest extends TestCase
     private function createPublishedBundle(array $bundleAttributes = []): array
     {
         $product = Product::factory()->create(['status' => 'active']);
-        $variant = ProductVariant::factory()->create([
+        $variant = ProductVariant::factory()->catalogReady()->create([
             'product_id' => $product->id,
             'sku' => 'SKU-TEST-BUNDLE-01',
             'status' => 'active',

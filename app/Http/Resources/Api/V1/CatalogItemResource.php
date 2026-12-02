@@ -11,6 +11,7 @@ class CatalogItemResource extends JsonResource
     {
         return [
             'type' => $this->type,
+            'availability' => $this->availability,
             'listing_id' => (int) $this->listing_id,
             'id' => (int) $this->item_id,
             'name' => $this->name,

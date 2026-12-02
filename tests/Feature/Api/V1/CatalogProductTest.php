@@ -7,18 +7,19 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\StoreProductListing;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class CatalogProductTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\ReadyCatalogFixtures;
 
     public function test_catalog_only_returns_active_product_listings_from_active_stores(): void
     {
         $activeProduct = Product::factory()->create(['name' => 'Keloreena Herbal']);
-        ProductVariant::factory()->create([
+        ProductVariant::factory()->catalogReady()->create([
             'product_id' => $activeProduct->id,
             'price' => 93000,
         ]);
@@ -50,7 +51,7 @@ class CatalogProductTest extends TestCase
     public function test_catalog_product_detail_returns_active_store_listings(): void
     {
         $product = Product::factory()->create(['name' => 'Propolis SM']);
-        ProductVariant::factory()->create(['product_id' => $product->id]);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id]);
         StoreProductListing::factory()->create(['product_id' => $product->id]);
 
         $response = $this->getJson('/api/v1/catalog/products/'.$product->slug);
@@ -68,7 +69,7 @@ class CatalogProductTest extends TestCase
     public function test_catalog_hides_store_when_owner_is_no_longer_an_active_member(): void
     {
         Role::findOrCreate('store_admin', 'web');
-        $owner = \App\Models\User::factory()->create([
+        $owner = User::factory()->create([
             'user_type' => 'customer',
             'status' => 'active',
             'email_verified_at' => now(),
@@ -77,25 +78,23 @@ class CatalogProductTest extends TestCase
 
         $store = Store::factory()->create(['owner_user_id' => $owner->id]);
         $product = Product::factory()->create();
-        ProductVariant::factory()->create(['product_id' => $product->id]);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id]);
         StoreProductListing::factory()->create(['store_id' => $store->id, 'product_id' => $product->id]);
 
         $owner->update(['status' => 'inactive']);
 
-        $this->getJson('/api/v1/catalog/products/'.$product->slug)
-            ->assertOk()
-            ->assertJsonCount(0, 'data.stores');
+        $this->getJson('/api/v1/catalog/products/'.$product->slug)->assertNotFound();
     }
 
     public function test_catalog_price_range_matches_one_variant(): void
     {
         $product = Product::factory()->create(['name' => 'Produk Filter Harga']);
-        ProductVariant::factory()->create([
+        ProductVariant::factory()->catalogReady()->create([
             'product_id' => $product->id,
             'name' => '10 Kapsul',
             'price' => 10000,
         ]);
-        ProductVariant::factory()->create([
+        ProductVariant::factory()->catalogReady()->create([
             'product_id' => $product->id,
             'name' => '100 Kapsul',
             'price' => 100000,
@@ -119,7 +118,7 @@ class CatalogProductTest extends TestCase
     public function test_catalog_search_can_be_combined_with_sort_and_price_filter(): void
     {
         $product = Product::factory()->create(['name' => 'Keloreena Kombinasi Filter']);
-        ProductVariant::factory()->create([
+        ProductVariant::factory()->catalogReady()->create([
             'product_id' => $product->id,
             'price' => 93000,
         ]);
@@ -133,7 +132,7 @@ class CatalogProductTest extends TestCase
     public function test_catalog_accepts_relevance_sort_as_default_marketplace_sort(): void
     {
         $product = Product::factory()->create(['name' => 'Produk Relevansi']);
-        ProductVariant::factory()->create(['product_id' => $product->id]);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id]);
         $store = Store::factory()->create();
 
         StoreProductListing::factory()->create([
@@ -159,7 +158,7 @@ class CatalogProductTest extends TestCase
     {
         $category = Category::factory()->create(['name' => 'Pencernaan', 'slug' => 'pencernaan']);
         $categorizedProduct = Product::factory()->create(['name' => 'Produk Pencernaan']);
-        ProductVariant::factory()->create(['product_id' => $categorizedProduct->id]);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $categorizedProduct->id]);
         $categorizedProduct->categories()->attach($category);
         StoreProductListing::factory()->create(['product_id' => $categorizedProduct->id]);
 
@@ -175,7 +174,7 @@ class CatalogProductTest extends TestCase
     public function test_soft_deleted_product_is_not_visible_in_catalog(): void
     {
         $product = Product::factory()->create();
-        ProductVariant::factory()->create(['product_id' => $product->id]);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id]);
         StoreProductListing::factory()->create(['product_id' => $product->id]);
 
         $product->delete();

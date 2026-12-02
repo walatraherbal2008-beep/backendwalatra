@@ -8,9 +8,13 @@ use App\Http\Resources\Api\V1\BundleDetailResource;
 use App\Http\Resources\Api\V1\BundleListingResource;
 use App\Models\ProductBundle;
 use App\Models\StoreBundleListing;
+use App\Services\Catalog\CatalogAvailability;
+use App\Services\Catalog\CatalogVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class CatalogBundleController extends Controller
 {
@@ -54,10 +58,13 @@ class CatalogBundleController extends Controller
 
         $this->applySort($query, $request->string('sort', 'latest')->toString());
 
-        return BundleListingResource::collection($query->paginate(
+        $page = $query->paginate(
             perPage: min(max($request->integer('per_page', 15), 1), 50),
             page: max($request->integer('page', 1), 1),
-        ))
+        );
+        $this->prepareComponents($page->getCollection()->flatMap(fn ($listing) => $listing->bundle->items->pluck('variant')));
+
+        return BundleListingResource::collection($page)
             ->additional([
                 'success' => true,
                 'message' => 'Katalog bundle berhasil diambil.',
@@ -66,13 +73,14 @@ class CatalogBundleController extends Controller
 
     public function show(string $slug): JsonResource
     {
-        $bundle = ProductBundle::query()
+        $bundle = CatalogVisibility::bundles(ProductBundle::query())
+            ->whereHas('storeListings', fn ($listing) => CatalogVisibility::bundleListings($listing))
             ->where('slug', $slug)
             ->where('status', 'active')
             ->with([
-                'items.variant.product.media',
-                'items.variant.media',
-                'storeListings' => fn ($query) => $query
+                'items.variant.product',
+                'items.variant',
+                'storeListings' => fn ($query) => CatalogVisibility::bundleListings($query)
                     ->where('status', 'active')
                     ->whereHas('store', fn (Builder $storeQuery): Builder => $storeQuery->eligibleForMarketplace())
                     ->with(['store', 'media']),
@@ -80,6 +88,8 @@ class CatalogBundleController extends Controller
             ->first();
 
         abort_if(! $bundle || ! $bundle->isPurchasable(), 404, 'Bundle tidak ditemukan.');
+
+        $this->prepareComponents($bundle->items->pluck('variant'));
 
         return (new BundleDetailResource($bundle))->additional([
             'success' => true,
@@ -89,7 +99,7 @@ class CatalogBundleController extends Controller
 
     private function activeListingQuery(): Builder
     {
-        return StoreBundleListing::query()
+        return CatalogVisibility::bundleListings(StoreBundleListing::query())
             ->where('store_bundle_listings.status', 'active')
             ->whereHas('store', fn (Builder $query): Builder => $query->eligibleForMarketplace())
             ->whereHas('bundle', function (Builder $query): void {
@@ -98,11 +108,29 @@ class CatalogBundleController extends Controller
                     ->purchasable();
             })
             ->with([
-                'bundle.items.variant.product.media',
-                'bundle.items.variant.media',
+                'bundle.items.variant.product',
+                'bundle.items.variant',
                 'store',
                 'media',
             ]);
+    }
+
+    private function prepareComponents(Collection $variants): void
+    {
+        $variants = $variants->filter()->unique('id');
+        $models = $variants->concat($variants->pluck('product')->filter()->unique('id'));
+        if ($models->isNotEmpty()) {
+            // Load variant and parent images together rather than one query per morph type.
+            $media = Media::query()->where(function ($query) use ($models): void {
+                foreach ($models->groupBy(fn ($model) => $model->getMorphClass()) as $type => $owners) {
+                    $query->orWhere(fn ($group) => $group->where('model_type', $type)->whereIn('model_id', $owners->pluck('id')));
+                }
+            })->orderBy('order_column')->get();
+            foreach ($models as $model) {
+                $model->setRelation('media', $media->where('model_type', $model->getMorphClass())->where('model_id', $model->id)->values());
+            }
+        }
+        app(CatalogAvailability::class)->preload($variants);
     }
 
     private function applySort(Builder $query, string $sort): void

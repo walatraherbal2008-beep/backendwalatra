@@ -17,3 +17,11 @@ Pemulihan stok WAL-002–WAL-006: mapper kode identik untuk data lama, coordinat
 Snapshot memiliki product_variant_id dan external_product_code yang diperiksa, unik per gudang/varian. Perubahan pemetaan membatalkan kuantitas snapshot; hasil provider yang kembali setelah pemetaan berubah dibuang setelah pengecekan dengan row lock. Snapshot ambigu lama tetap disimpan dengan kuantitas invalid dan tidak ditampilkan sebagai stok varian. Perhitungan kesiapan menghitung varian aktif pada produk aktif dan kode yang masih terdaftar.
 
 Migrasi tidak mengubah ID/nama/SKU/harga atau riwayat order. Rollback skema menghapus cache snapshot yang dapat dibangun ulang; backup database diperlukan untuk mempertahankan pemetaan baru jika melakukan rollback. Worker harus dimulai ulang setelah deploy.
+
+## WAL-008: pembacaan katalog
+
+CatalogVisibility memusatkan predicate SQL untuk varian, produk, etalase dan bundle. Predicate dipakai sebelum pagination, pada detail, rentang/filter harga, dan hitungan kategori. Gambar mengikuti fallback etalase→master; bundle menggunakan komponen pertama menurut ID yang deterministik.
+
+CatalogAvailability scoped per request, dipreload secara batch sebelum serialisasi. LEFT JOIN gudang kandidat dengan snapshot varian sekaligus mendeteksi snapshot yang hilang, tanpa HTTP provider dan tanpa query per varian. Snapshot harus berstatus succeeded, kode masih sesuai, kuantitas tersedia tidak null, dan checked_at berada antara now-TTL dan now. Default TTL 7200 detik (dua siklus sinkronisasi per jam), dapat diatur lewat CATALOG_STOCK_SNAPSHOT_MAX_AGE_SECONDS. Hasil bundle memeriksa seluruh kebutuhan pada gudang yang sama.
+
+Availability ditambahkan pada resource katalog; BundleItemsResource yang juga dipakai cart hanya menambahkan field tersebut untuk route katalog. Persiapan foto komponen bundle menggabungkan kedua morph type dalam satu query untuk mempertahankan query budget. Tidak ada migrasi atau reset data.

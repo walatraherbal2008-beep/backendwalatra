@@ -7,8 +7,11 @@ use App\Http\Requests\Api\V1\CatalogIndexRequest;
 use App\Http\Resources\Api\V1\CatalogItemResource;
 use App\Models\Product;
 use App\Models\ProductBundleItem;
+use App\Models\ProductVariant;
 use App\Models\StoreBundleListing;
 use App\Models\StoreProductListing;
+use App\Services\Catalog\CatalogAvailability;
+use App\Services\Catalog\CatalogVisibility;
 use App\Support\ListingImageConversions;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
@@ -56,6 +59,7 @@ class CatalogController extends Controller
         );
 
         $this->attachImages($paginator->getCollection());
+        app(CatalogAvailability::class)->attachToCatalog($paginator->getCollection());
 
         return CatalogItemResource::collection($paginator)
             ->additional([
@@ -177,7 +181,7 @@ class CatalogController extends Controller
 
     private function productQuery(CatalogIndexRequest $request, string $search = ''): EloquentBuilder
     {
-        $query = StoreProductListing::query()
+        $query = CatalogVisibility::productListings(StoreProductListing::query())
             ->join('products', 'products.id', '=', 'store_product_listings.product_id')
             ->join('stores', 'stores.id', '=', 'store_product_listings.store_id')
             ->where('store_product_listings.status', 'active')
@@ -209,8 +213,8 @@ class CatalogController extends Controller
             'products.name',
             'products.slug',
             'products.product_code as code',
-            DB::raw('(select min(price) from product_variants where product_id = products.id and status = \'active\' and deleted_at is null) as price_min'),
-            DB::raw('(select max(price) from product_variants where product_id = products.id and status = \'active\' and deleted_at is null) as price_max'),
+            'price_min' => CatalogVisibility::variants(ProductVariant::query())->selectRaw('min(price)')->whereColumn('product_id', 'products.id'),
+            'price_max' => CatalogVisibility::variants(ProductVariant::query())->selectRaw('max(price)')->whereColumn('product_id', 'products.id'),
             'stores.id as store_id',
             'stores.name as store_name',
             'stores.slug as store_slug',
@@ -224,7 +228,7 @@ class CatalogController extends Controller
 
     private function bundleQuery(CatalogIndexRequest $request, string $search = ''): EloquentBuilder
     {
-        $query = StoreBundleListing::query()
+        $query = CatalogVisibility::bundleListings(StoreBundleListing::query())
             ->join('product_bundles', 'product_bundles.id', '=', 'store_bundle_listings.product_bundle_id')
             ->join('stores', 'stores.id', '=', 'store_bundle_listings.store_id')
             ->where('store_bundle_listings.status', 'active')
@@ -428,13 +432,9 @@ class CatalogController extends Controller
 
         if ($request->filled('min_price') || $request->filled('max_price')) {
             if ($itemTable === 'products') {
-                $query->whereExists(fn (Builder $variant): Builder => $variant
-                    ->selectRaw('1')->from('product_variants')
-                    ->whereColumn('product_variants.product_id', 'products.id')
-                    ->where('product_variants.status', 'active')
-                    ->whereNull('product_variants.deleted_at')
-                    ->when($request->filled('min_price'), fn (Builder $q): Builder => $q->where('price', '>=', $request->input('min_price')))
-                    ->when($request->filled('max_price'), fn (Builder $q): Builder => $q->where('price', '<=', $request->input('max_price'))));
+                $query->whereHas('product.variants', fn (EloquentBuilder $variant): EloquentBuilder => CatalogVisibility::variants($variant)
+                    ->when($request->filled('min_price'), fn ($q) => $q->where('price', '>=', $request->input('min_price')))
+                    ->when($request->filled('max_price'), fn ($q) => $q->where('price', '<=', $request->input('max_price'))));
             } else {
                 $query->when($request->filled('min_price'), fn (EloquentBuilder $q): EloquentBuilder => $q->where('product_bundles.price', '>=', $request->input('min_price')))
                     ->when($request->filled('max_price'), fn (EloquentBuilder $q): EloquentBuilder => $q->where('product_bundles.price', '<=', $request->input('max_price')));

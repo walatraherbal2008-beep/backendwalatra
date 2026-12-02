@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CatalogCategoryResource;
 use App\Models\Category;
+use App\Services\Catalog\CatalogVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -64,11 +65,11 @@ class CatalogCategoryController extends Controller
 
     private function activeCatalogProducts(Builder $query): Builder
     {
-        return $query
+        return CatalogVisibility::products($query)
             ->where('products.status', 'active')
             ->whereHas('variants', fn (Builder $variantQuery): Builder => $variantQuery->where('status', 'active'))
             ->whereHas('listings', function (Builder $listingQuery): void {
-                $listingQuery
+                CatalogVisibility::productListings($listingQuery)
                     ->where('store_product_listings.status', 'active')
                     ->whereHas('store', fn (Builder $storeQuery): Builder => $storeQuery->eligibleForMarketplace());
             });

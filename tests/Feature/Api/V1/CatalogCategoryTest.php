@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 class CatalogCategoryTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\ReadyCatalogFixtures;
 
     public function test_catalog_categories_returns_active_categories_and_product_count(): void
     {
@@ -22,7 +22,7 @@ class CatalogCategoryTest extends TestCase
             'slug' => 'pencernaan',
         ]);
         $product = Product::factory()->create();
-        ProductVariant::factory()->create(['product_id' => $product->id]);
+        ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id]);
         $product->categories()->attach($category);
         StoreProductListing::factory()->create(['product_id' => $product->id]);
 

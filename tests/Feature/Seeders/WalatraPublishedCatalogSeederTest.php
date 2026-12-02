@@ -48,7 +48,8 @@ class WalatraPublishedCatalogSeederTest extends TestCase
         $this->getJson('/api/v1/catalog/products?per_page=50')
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonCount(24, 'data')
-            ->assertJsonPath('data.0.store.name', 'Toko Herbal Abadi');
+            // Seed data has no verified stock mapping or images; do not advertise it yet.
+            ->assertJsonCount(0, 'data');
+        $this->assertSame(24, ProductVariant::whereNull('external_product_code')->count());
     }
 }

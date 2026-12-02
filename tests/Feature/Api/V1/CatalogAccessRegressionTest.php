@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 class CatalogAccessRegressionTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\ReadyCatalogFixtures;
 
     protected function setUp(): void
     {
@@ -32,7 +32,7 @@ class CatalogAccessRegressionTest extends TestCase
         $category = Category::factory()->create(['name' => 'Pencernaan X']);
         $product = Product::factory()->create(['name' => 'Herbal Lambung 100ml']);
         $product->categories()->attach($category);
-        $variant = ProductVariant::factory()->create([
+        $variant = ProductVariant::factory()->catalogReady()->create([
             'product_id' => $product->id, 'name' => 'Kemasan 100ml', 'sku' => 'AUDIT-SKU-100ML', 'price' => $price,
         ]);
         $listing = StoreProductListing::factory()->create([
@@ -112,7 +112,7 @@ class CatalogAccessRegressionTest extends TestCase
     public function test_unified_product_price_ignores_soft_deleted_variant(): void
     {
         [$product] = $this->catalog(40000);
-        $cheap = ProductVariant::factory()->create(['product_id' => $product->id, 'name' => 'Kemasan lama', 'price' => 10000]);
+        $cheap = ProductVariant::factory()->catalogReady()->create(['product_id' => $product->id, 'name' => 'Kemasan lama', 'price' => 10000]);
         $cheap->delete();
         $data = $this->getJson('/api/v1/catalog?type=product')->assertOk()->json('data.0');
         $this->assertEquals(40000, (float) $data['price']['min']);
@@ -130,7 +130,7 @@ class CatalogAccessRegressionTest extends TestCase
     public function test_deleted_variant_sku_does_not_match_public_product_search(): void
     {
         [$product] = $this->catalog();
-        $oldVariant = ProductVariant::factory()->create([
+        $oldVariant = ProductVariant::factory()->catalogReady()->create([
             'product_id' => $product->id, 'name' => 'Kemasan lama', 'sku' => 'DELETED-ONLY-XYZ',
         ]);
         $oldVariant->delete();

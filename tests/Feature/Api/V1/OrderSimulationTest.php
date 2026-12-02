@@ -26,7 +26,7 @@ use Tests\TestCase;
 
 class OrderSimulationTest extends TestCase
 {
-    use RefreshDatabase, WithCheckoutToken, WithCheckoutWarehouse;
+    use RefreshDatabase, \Tests\Concerns\ReadyCatalogFixtures, WithCheckoutToken, WithCheckoutWarehouse;
 
     protected function setUp(): void
     {
@@ -220,7 +220,7 @@ class OrderSimulationTest extends TestCase
     public function test_prepare_command_can_run_twice_without_resetting_catalog(): void
     {
         $product = Product::factory()->create();
-        ProductVariant::factory()->withWarehouse()->create(['product_id' => $product->id]);
+        ProductVariant::factory()->catalogReady()->withWarehouse()->create(['product_id' => $product->id]);
         $this->artisan('orders:prepare-simulation')->assertSuccessful();
         $this->artisan('orders:prepare-simulation')->assertSuccessful();
         $this->assertDatabaseCount('products', 1);

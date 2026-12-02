@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Observers\ProductObserver;
 use App\Observers\ProductVariantObserver;
+use App\Services\Catalog\CatalogAvailability;
 use App\Services\Catalog\CatalogWriteLock;
 use App\Services\Payments\MidtransPaymentGateway;
 use App\Services\Payments\UnavailablePaymentGateway;
@@ -41,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(CatalogWriteLock::class);
+        $this->app->scoped(CatalogAvailability::class);
         $this->app->singleton(ShippingLocationProvider::class, function ($app): ShippingLocationProvider {
             return $app->make(EverproLocationProvider::class);
         });

@@ -9,6 +9,8 @@ use App\Http\Resources\Api\V1\ProductListingResource;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StoreProductListing;
+use App\Services\Catalog\CatalogAvailability;
+use App\Services\Catalog\CatalogVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -47,7 +49,7 @@ class CatalogProductController extends Controller
                 $listingQuery->whereHas(
                     'product.variants',
                     function (Builder $variantQuery) use ($request): Builder {
-                        return $variantQuery
+                        return CatalogVisibility::variants($variantQuery)
                             ->where('status', 'active')
                             ->when(
                                 $request->filled('min_price'),
@@ -69,7 +71,10 @@ class CatalogProductController extends Controller
 
         $perPage = min(max($request->integer('per_page', 15), 1), 50);
 
-        return ProductListingResource::collection($query->paginate($perPage))
+        $page = $query->paginate($perPage);
+        app(CatalogAvailability::class)->preload($page->getCollection()->flatMap(fn ($listing) => $listing->product->variants));
+
+        return ProductListingResource::collection($page)
             ->additional([
                 'success' => true,
                 'message' => 'Katalog produk berhasil diambil.',
@@ -78,16 +83,17 @@ class CatalogProductController extends Controller
 
     public function show(string $slug): JsonResource
     {
-        $product = Product::query()
+        $product = CatalogVisibility::products(Product::query())
+            ->whereHas('listings', fn ($listing) => CatalogVisibility::productListings($listing))
             ->where('slug', $slug)
             ->where('status', 'active')
             ->whereHas('variants', fn (Builder $query): Builder => $query->where('status', 'active'))
             ->with([
                 'media',
                 'variants.media',
-                'variants' => fn ($query) => $query->where('status', 'active')->orderBy('id'),
+                'variants' => fn ($query) => CatalogVisibility::variants($query)->orderBy('id'),
                 'categories' => fn ($query) => $query->where('status', 'active')->orderBy('sort_order'),
-                'listings' => fn ($query) => $query
+                'listings' => fn ($query) => CatalogVisibility::productListings($query)
                     ->where('status', 'active')
                     ->whereHas('store', fn (Builder $storeQuery): Builder => $storeQuery->eligibleForMarketplace())
                     ->with(['store', 'media']),
@@ -95,6 +101,8 @@ class CatalogProductController extends Controller
             ->first();
 
         abort_if(! $product, 404, 'Produk tidak ditemukan.');
+
+        app(CatalogAvailability::class)->preload($product->variants);
 
         return (new ProductDetailResource($product))->additional([
             'success' => true,
@@ -104,7 +112,7 @@ class CatalogProductController extends Controller
 
     private function activeListingQuery(): Builder
     {
-        return StoreProductListing::query()
+        return CatalogVisibility::productListings(StoreProductListing::query())
             ->where('store_product_listings.status', 'active')
             ->whereHas('product', fn (Builder $query): Builder => $query->where('status', 'active'))
             ->whereHas('product.variants', fn (Builder $query): Builder => $query->where('status', 'active'))
@@ -112,7 +120,7 @@ class CatalogProductController extends Controller
             ->with([
                 'product.media',
                 'product.variants.media',
-                'product.variants' => fn ($query) => $query->where('status', 'active')->orderBy('id'),
+                'product.variants' => fn ($query) => CatalogVisibility::variants($query)->orderBy('id'),
                 'product.categories' => fn ($query) => $query->where('status', 'active')->orderBy('sort_order'),
                 'store',
                 'media',
@@ -279,7 +287,7 @@ class CatalogProductController extends Controller
             }
 
             $query->orderBy(
-                ProductVariant::query()
+                CatalogVisibility::variants(ProductVariant::query())
                     ->select('price')
                     ->whereColumn('product_variants.product_id', 'catalog_products.id')
                     ->where('product_variants.status', 'active')
